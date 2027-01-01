@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Medieval Godsim — Aldea sandbox</title>
+<meta name="description" content="Simulación medieval de aldea en navegador: control indirecto, aldeanos autónomos, caminos emergentes, mercado, políticas y eventos.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="hud">
+  <div class="brand">🏰 <span>Medieval Godsim</span></div>
+  <div id="resources" aria-label="Recursos"></div>
+  <div id="datebox"></div>
+  <div class="controls">
+    <button data-speed="0" title="Pausa (espacio)">⏸</button>
+    <button data-speed="1" class="on" title="Velocidad normal">1×</button>
+    <button data-speed="2" title="Doble">2×</button>
+    <button data-speed="4" title="Cuádruple">4×</button>
+    <button id="btn-sound" title="Sonido">🔊</button>
+    <input id="volume" type="range" min="0" max="100" value="60" title="Volumen">
+    <button id="btn-save" title="Guardar">💾</button>
+    <button id="btn-load" title="Cargar">📂</button>
+    <button id="btn-new" title="Nueva partida">🌱</button>
+  </div>
+</header>
+<main id="stage">
+  <canvas id="game"></canvas>
+  <div id="tooltip" hidden></div>
+  <div id="banner" hidden></div>
+  <aside id="sidebtns">
+    <button id="btn-policies">📜 Políticas</button>
+    <button id="btn-log">🗞️ Registro</button>
+    <button id="btn-help">❓ Ayuda</button>
+  </aside>
+  <section id="panel" hidden>
+    <button id="panel-close" aria-label="Cerrar">✕</button>
+    <div id="panel-content"></div>
+  </section>
+</main>
+<footer id="buildbar">
+  <nav id="tabs">
+    <button data-tab="1" class="on">Tier 1</button>
+    <button data-tab="2">Tier 2</button>
+    <button data-tab="3">Tier 3</button>
+    <button data-tab="market" id="tab-market" hidden>🛒 Mercado</button>
+    <button data-tab="demolish">🧨 Demoler</button>
+  </nav>
+  <div id="buildings"></div>
+  <div id="hint">Arrastra para moverte · rueda para zoom · elige un edificio y toca el mapa. Tú urbanizas; ellos viven.</div>
+</footer>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
