@@ -20,6 +20,18 @@ function spr(c,name,x,y,w,h){
   const m=ATLAS_META[name]; if(!m||!atlasReady)return false;
   c.drawImage(atlasImg,m[0],m[1],m[2],m[3],x,y,w,h); return true;
 }
+// Dibuja el sprite entero con su proporción original (contain), anclado por
+// su base en (cx,bottomY): nunca estirado ni recortado por la huella.
+function sprFit(c,name,cx,bottomY,maxW,maxH){
+  const m=ATLAS_META[name]; if(!m||!atlasReady)return false;
+  const scale=Math.min(maxW/m[2],maxH/m[3]), w=m[2]*scale, h=m[3]*scale;
+  c.drawImage(atlasImg,m[0],m[1],m[2],m[3],cx-w/2,bottomY-h,w,h); return true;
+}
+function blob(c,cx,cy,r,color,alpha=1){
+  const g=c.createRadialGradient(cx,cy,r*0.2,cx,cy,r);
+  g.addColorStop(0,color.replace('A',alpha)); g.addColorStop(1,color.replace('A',0));
+  c.fillStyle=g;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
+}
 // hash determinista por celda para textura estable
 function hash(x,y,k=0){ let n=(x*374761393+y*668265263+k*974634211)>>>0;
   n=(n^(n>>13))*1274126177>>>0; return ((n^(n>>16))>>>0)/4294967295; }
@@ -71,14 +83,18 @@ function renderTerrain(){
     if(t===T.WATER){
       if(!spr(c,state.variant[i]%2?'water0':'water1',px,py,CELL_PX,CELL_PX)){
         c.fillStyle='#3a86b8';c.fillRect(px,py,CELL_PX,CELL_PX);}
-      // orilla arenosa donde toca tierra
-      const shore=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{
-        const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<W&&ny<H&&state.terrain[idx(nx,ny)]!==T.WATER;});
-      if(shore){c.fillStyle='rgba(232,214,160,0.55)';
-        for(let k=0;k<5;k++)c.fillRect(px+hash(x,y,k)*14,py+hash(y,x,k)*14,2,2);}
+      // Orilla blanda: arena y hierba se funden en el agua, sin borde duro.
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+        const nx=x+dx,ny=y+dy;
+        if(nx<0||ny<0||nx>=W||ny>=H||state.terrain[idx(nx,ny)]===T.WATER)continue;
+        blob(c,px+CELL_PX/2+dx*CELL_PX*0.52,py+CELL_PX/2+dy*CELL_PX*0.52,CELL_PX*0.62,'rgba(226,208,156,A)',0.75);
+        blob(c,px+CELL_PX/2+dx*CELL_PX*0.72,py+CELL_PX/2+dy*CELL_PX*0.72,CELL_PX*0.5,'rgba(116,152,84,A)',0.55);
+      }
+      if(hash(x,y,17)<0.3){c.fillStyle='rgba(255,255,255,0.35)';
+        c.fillRect(px+3+hash(x,y,18)*9,py+4+hash(y,x,18)*8,3,1);}
       continue;
     }
-    if(!spr(c,state.variant[i]%2?'grass0':'grass1',px,py,CELL_PX,CELL_PX)){
+    if(!spr(c,'grass'+(state.variant[i]%4),px,py,CELL_PX,CELL_PX)){
       c.fillStyle='#6fae4e';c.fillRect(px,py,CELL_PX,CELL_PX);}
     // variación de hierba: matas, flores, calvas
     const h=hash(x,y,7);
@@ -88,20 +104,32 @@ function renderTerrain(){
       c.fillStyle='#e88bb0';c.fillRect(px+3+hash(x,y,4)*9,py+6+hash(y,x,4)*7,2,2);}
     else if(h>0.93){c.fillStyle='rgba(160,130,80,0.35)';
       c.beginPath();c.ellipse(px+8,py+8,5,3.4,hash(x,y,5)*3,0,7);c.fill();}
-    if(t===T.FERTILE){
-      c.fillStyle='rgba(190,200,90,0.38)';c.fillRect(px,py,CELL_PX,CELL_PX);
-      c.strokeStyle='rgba(150,160,60,0.6)';c.lineWidth=1;
+    if(t===T.FERTILE){ // mancha blanda que se funde con la pradera
+      blob(c,px+CELL_PX/2,py+CELL_PX/2,CELL_PX*0.95,'rgba(196,202,104,A)',0.5);
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=x+dx,ny=y+dy;
+        if(nx>=0&&ny>=0&&nx<W&&ny<H&&state.terrain[idx(nx,ny)]===T.FERTILE)
+          blob(c,px+CELL_PX/2+dx*CELL_PX*0.5,py+CELL_PX/2+dy*CELL_PX*0.5,CELL_PX*0.7,'rgba(196,202,104,A)',0.45);
+      }
+      c.strokeStyle='rgba(150,160,60,0.55)';c.lineWidth=1;
       for(let k=0;k<3;k++){c.beginPath();c.moveTo(px+3+k*5,py+13);c.lineTo(px+4+k*5,py+5);c.stroke();}
     }
     if(t===T.FOREST){
-      // árbol Kenney que sobresale un poco de su celda, tamaño según hash
-      const s=CELL_PX*(1.15+hash(x,y,9)*0.55);
-      spr(c,'tree'+(Math.floor(hash(x,y,11)*4)),px+CELL_PX/2-s/2,py+CELL_PX-s*0.92,s,s);
+      // Suelo de bosque blando + árbol ancho con jitter de posición y escala:
+      // nada de filas rígidas ni cápsulas estiradas.
+      blob(c,px+CELL_PX/2,py+CELL_PX/2,CELL_PX*0.9,'rgba(70,104,58,A)',0.42);
+      const jx=(hash(x,y,8)-0.5)*CELL_PX*0.55, jy=(hash(y,x,8)-0.5)*CELL_PX*0.35;
+      const sc=0.85+hash(x,y,9)*0.55, kind=hash(x,y,11);
+      if(kind<0.62) sprFit(c,'tree'+(Math.floor(hash(x,y,10)*4)),px+CELL_PX/2+jx,py+CELL_PX*0.98+jy,CELL_PX*1.25*sc,CELL_PX*1.7*sc);
+      else if(kind<0.85) sprFit(c,'bush',px+CELL_PX/2+jx,py+CELL_PX*0.92+jy,CELL_PX*1.35*sc,CELL_PX*1.1*sc);
+      else sprFit(c,'berrybush',px+CELL_PX/2+jx,py+CELL_PX*0.92+jy,CELL_PX*1.2*sc,CELL_PX*1.05*sc);
+      if(hash(x,y,14)<0.22) sprFit(c,'bush',px+CELL_PX*0.22+jx*0.5,py+CELL_PX*1.02,CELL_PX*0.8,CELL_PX*0.65);
     }
     if(t===T.ROCK){
-      const s=CELL_PX*(1.0+hash(x,y,12)*0.4);
-      spr(c,['rock0','rock1','rock2','ore'][Math.floor(hash(x,y,13)*4)],
-          px+CELL_PX/2-s/2,py+CELL_PX-s*0.8,s,s);
+      blob(c,px+CELL_PX/2,py+CELL_PX/2,CELL_PX*0.85,'rgba(150,146,136,A)',0.4);
+      const sc=0.85+hash(x,y,12)*0.45;
+      sprFit(c,['rock0','rock1','rock2','ore'][Math.floor(hash(x,y,13)*4)],
+          px+CELL_PX/2+(hash(x,y,15)-0.5)*4,py+CELL_PX*0.95,CELL_PX*1.25*sc,CELL_PX*1.05*sc);
     }
   }
 }
@@ -169,7 +197,7 @@ function fieldTexture(c,b,sx,sy,z,kind){
   for(let gy=0;gy<def.h*2;gy++)for(let gx=0;gx<def.w*2;gx++){
     const hx=sx+(gx+0.5)*w/(def.w*2)+(hash(b.x+gx,b.y+gy,3)-0.5)*z*0.3;
     const hy=sy+(gy+0.5)*h/(def.h*2);
-    if(kind==='orchard'){ if(hash(gx,gy,b.id)>0.45)spr(c,'berrybush',hx-z*0.45,hy-z*0.45,z*0.9,z*0.9); }
+    if(kind==='orchard'){ if(hash(gx,gy,b.id)>0.45)sprFit(c,'berrybush',hx,hy+z*0.42,z*0.95,z*0.85); }
     else { c.fillStyle=kind==='barley'?'#e8d488':'#f0d070';
       c.fillRect(hx-1,hy-z*0.22,2,z*0.4); }
   }
@@ -196,10 +224,10 @@ function drawBuilding(c,b,sx,sy,z,ghost=false){
     for(let i=0;i<def.w;i++)spr(c,'woodfloor',sx+i*z,sy+z*0.15,z,z*1.5);
     c.fillStyle='#5d4423';
     for(const fx of [0.08,0.5,0.92])c.fillRect(sx+w*fx,sy+h-z*0.3,z*0.16,z*0.34);
-    spr(c,'log',sx+w*0.62,sy+z*0.2,z*0.9,z*0.9);
+    sprFit(c,'log',sx+w*0.68,sy+z*1.05,z*1.1,z*0.8);
   }
   else if(b.type==='well'){
-    spr(c,'rock1',sx,sy+z*0.1,w,h*0.95);
+    sprFit(c,'rock1',sx+w/2,sy+h*0.98,w*0.95,h*0.9);
     c.fillStyle='#2e6f9e';c.beginPath();c.ellipse(sx+w/2,sy+h*0.52,w*0.26,h*0.17,0,0,7);c.fill();
     c.strokeStyle='#7a5c38';c.lineWidth=Math.max(2,z*0.14);
     c.beginPath();c.moveTo(sx+w*0.18,sy+h*0.75);c.lineTo(sx+w*0.18,sy+h*0.18);
@@ -214,12 +242,13 @@ function drawBuilding(c,b,sx,sy,z,ghost=false){
     c.fillStyle='#6e5230';c.fillRect(sx,sy+z*0.42,z,z*0.14);
   }
   else if(b.type==='quarry'){
-    spr(c,'ore',sx,sy,w,h); spr(c,'rock2',sx+w*0.45,sy+h*0.4,w*0.55,h*0.55);
+    sprFit(c,'ore',sx+w*0.42,sy+h*0.95,w*0.8,h*0.85); sprFit(c,'rock2',sx+w*0.72,sy+h*0.98,w*0.55,h*0.5);
   }
   else if(names.length){
     const name=names[Math.abs(b.id)%names.length];
-    // sprite algo más alto que la huella: tejado distinguible desde arriba
-    spr(c,name,sx-z*0.12,sy-h*0.22,w+z*0.24,h*1.22);
+    // Edificio entero y proporcionado, anclado a la base de su huella;
+    // puede sobresalir un poco por arriba (tejado), nunca recortarse.
+    sprFit(c,name,sx+w/2,sy+h-z*0.08,w*0.98,h*1.18);
     if(b.type==='mill'){ // aspas girando
       const frame=Math.floor(performance.now()/420+b.id)%3;
       const bs=z*2.5;
@@ -237,26 +266,30 @@ function drawBuilding(c,b,sx,sy,z,ghost=false){
   }
   c.restore();
 }
-function drawAgent(c,a,sx,sy,z,isBandit=false){
+function drawAgent(c,a,sx,sy,z,isBandit=false,seenBubbles=null){
   const moving=a.path&&a.pathI<a.path.length;
   const bob=moving?Math.abs(Math.sin(a.phase))*z*0.07:0;
   const workRock=a.atWork&&a.state==='working'?Math.sin(performance.now()/180+a.id)*z*0.05:0;
   c.fillStyle='rgba(0,0,0,0.3)';
   c.beginPath();c.ellipse(sx,sy+z*0.34,z*0.3,z*0.13,0,0,7);c.fill();
-  if(a.tent&&a.state==='resting')spr(c,'tent',sx-z*0.85,sy-z*1.15,z*1.7,z*1.7);
-  const size=z*(a.age<14?0.95:1.35);
+  if(a.tent&&a.state==='resting')sprFit(c,'tent',sx,sy+z*0.42,z*2.1,z*1.9);
+  const size=z*(a.age<14?1.35:1.9); // legible frente a edificios de 3 celdas
   const name=isBandit?'bandit':(a.role==='barracks'?'militia':'villager'+((a.sprite||0)%12));
   c.save();
   if((a.face||1)<0){c.translate(sx,0);c.scale(-1,1);c.translate(-sx,0);}
-  const ok=spr(c,name,sx-size/2+workRock,sy-size*0.82-bob,size,size);
+  const ok=sprFit(c,name,sx+workRock,sy+z*0.38-bob,size*0.72,size);
   c.restore();
   if(!ok){c.fillStyle=a.color||'#b8a888';c.fillRect(sx-z*0.2,sy-z*0.5,z*0.4,z*0.6);}
   if(a.bubble&&z>=8){
-    c.font=`${Math.max(11,z*0.8)}px serif`;c.textAlign='center';
-    const tw=c.measureText(a.bubble).width+8;
+    // Icono pequeño sobre la cabeza y sin duplicados apilados de vecinos.
+    const key=a.bubble+'|'+Math.round(a.x/1.6)+'|'+Math.round(a.y/1.6);
+    if(seenBubbles){ if(seenBubbles.has(key))return; seenBubbles.add(key); }
+    const fs=Math.max(10,Math.min(17,z*0.62));
+    c.font=`${fs}px serif`;c.textAlign='center';
+    const tw=c.measureText(a.bubble).width+7, bh=fs+6, by=sy-size*0.98-bh;
     c.fillStyle='rgba(255,253,242,0.92)';
-    c.beginPath();c.roundRect(sx-tw/2,sy-z*1.75,tw,z*0.92,5);c.fill();
-    c.fillText(a.bubble,sx,sy-z*1.02);
+    c.beginPath();c.roundRect(sx-tw/2,by,tw,bh,5);c.fill();
+    c.fillText(a.bubble,sx,by+bh-4);
   }
 }
 function resize(){ const r=canvas.parentElement.getBoundingClientRect();
@@ -281,7 +314,7 @@ function ghostOrigin(w){
 }
 function setTool(t){
   tool=t; pending=null; computeValidCells(true); refreshBuildBar(); refreshConfirm();
-  if(t&&t!=='demolish')showBanner(`🏗️ ${BUILDINGS[t].name}: toca una zona verde para elegir sitio y valida.`,3600);
+  if(t&&t!=='demolish')showBanner(`🏗️ ${BUILDINGS[t].name}: toca una zona teñida de verde brillante para elegir sitio y valida.`,3600);
 }
 function refreshConfirm(){
   const bar=document.getElementById('confirmbar');
@@ -290,7 +323,7 @@ function refreshConfirm(){
   bar.hidden=false;
   document.getElementById('confirm-text').textContent=chk.ok
     ?`¿Construir ${def.icon} ${def.name} aquí? (${costText(def)})`
-    :`⚠️ Aquí no: ${chk.why}. Toca otra zona verde.`;
+    :`⚠️ Aquí no: ${chk.why}. Toca otra zona teñida de verde brillante.`;
   document.getElementById('btn-confirm').disabled=!chk.ok;
 }
 document.getElementById('btn-confirm').onclick=()=>{
@@ -313,15 +346,21 @@ function draw(){
   const y0=Math.max(0,Math.floor(cam.y-canvas.height/2/z)),y1=Math.min(H-1,Math.ceil(cam.y+canvas.height/2/z));
   // Zonas donde se puede colocar: verde suave
   if(tool&&tool!=='demolish'&&validCells){
-    ctx.fillStyle='rgba(110,230,120,0.20)';
+    // Verde suave pero claramente distinguible de la pradera, con rejilla.
+    ctx.fillStyle='rgba(74,255,138,0.40)';
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)
       if(validCells.has(idx(x,y)))ctx.fillRect(ox+x*z,oy+y*z,z,z);
+    if(z>=9){ctx.strokeStyle='rgba(230,255,235,0.35)';ctx.lineWidth=1;ctx.beginPath();
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(validCells.has(idx(x,y)))
+        ctx.strokeRect(ox+x*z+0.5,oy+y*z+0.5,z-1,z-1);
+      ctx.stroke();}
   }
   const sortedB=[...state.buildings].sort((a,b)=>a.y-b.y);
   for(const b of sortedB)drawBuilding(ctx,b,ox+b.x*z,oy+b.y*z,z);
   const sorted=[...state.agents].sort((a,b)=>a.y-b.y);
-  for(const a of sorted)drawAgent(ctx,a,ox+a.x*z,oy+a.y*z,z);
-  for(const b of state.bandits)drawAgent(ctx,b,ox+b.x*z,oy+b.y*z,z,true);
+  const seenBubbles=new Set();
+  for(const a of sorted)drawAgent(ctx,a,ox+a.x*z,oy+a.y*z,z,false,seenBubbles);
+  for(const b of state.bandits)drawAgent(ctx,b,ox+b.x*z,oy+b.y*z,z,true,seenBubbles);
   // Fantasma: sigue al dedo/ratón, o fijo donde se eligió a la espera de validar
   if(tool&&tool!=='demolish'){
     const pos=pending||(hover?{type:tool,...ghostOrigin(hover)}:null);
@@ -409,7 +448,7 @@ $('btn-log').onclick=()=>{ AudioSys.click();
 $('btn-help').onclick=()=>{ AudioSys.click();
   openPanel(`<h2>❓ Cómo se juega</h2>
   <p>Eres un dios menor con buen gusto urbanístico. <b>No controlas aldeanos</b>: colocas edificios, eliges políticas y aprovechas el mercado. Ellos comen, duermen, trabajan en su puesto, se enamoran de la rutina y a veces mueren.</p>
-  <p>🖱️ Arrastra para moverte, rueda o pellizca para zoom, WASD/flechas también. Elige un edificio abajo: se tiñe de verde suave donde cabe, toca el sitio exacto y <b>valida</b> para construirlo ahí.</p>
+  <p>🖱️ Arrastra para moverte, rueda o pellizca para zoom, WASD/flechas también. Elige un edificio abajo: se tiñe de verde brillante donde cabe, toca el sitio exacto y <b>valida</b> para construirlo ahí.</p>
   <p>🏠 Sin casas, los inmigrantes montan tiendas. 🌾 Sin comida, hambre. 🌬️ El molino (Tier 2) mejora las granjas cercanas. 🧱 La empalizada y la torre llegan en Tier 3. 🛒 Cada 10 días, mercado con edificios temporales.</p>
   <p>Los caminos aparecen solos donde la gente camina: hierba pisada, tierra, grava y calzada. No hay victoria: hay una aldea que prospera o colapsa.</p>`); };
 $('btn-save').onclick=()=>{localStorage.setItem('medieval-godsim-save',serialize(state));showBanner('💾 Aldea guardada');AudioSys.coin();};

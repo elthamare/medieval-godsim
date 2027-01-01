@@ -34,12 +34,13 @@ def recolor_hue(im, dh, sat=1.0, val=1.0, hue_range=None):
 GREEN = (0.22, 0.48)   # tejados verdes Kenney
 sprites = {}
 # Terreno
-sprites['grass0'] = tile(57); sprites['grass1'] = tile(58)
-sprites['water0'] = tile(27); sprites['water1'] = tile(28)
+sprites['grass0'] = recolor_hue(tile(57),0,sat=0.58,val=0.94); sprites['grass1'] = recolor_hue(tile(58),0,sat=0.55,val=0.9)
+sprites['grass2'] = recolor_hue(tile(57),0.015,sat=0.5,val=1.02); sprites['grass3'] = recolor_hue(tile(58),-0.015,sat=0.62,val=0.86)
+sprites['water0'] = recolor_hue(tile(27),0,sat=0.62,val=0.94); sprites['water1'] = recolor_hue(tile(28),0.01,sat=0.58,val=1.0)
 sprites['dirt'] = tile(13); sprites['stonefloor'] = tile(15)
 sprites['woodfloor'] = tile(55); sprites['sand'] = tile(1)
 # Naturaleza
-for i, n in enumerate([1, 2, 3, 4]): sprites[f'tree{i}'] = env(n)
+for i, n in enumerate([4, 3, 4, 3]): sprites[f'tree{i}'] = env(n)  # pinos anchos; 1/2 eran cápsulas estrechas
 sprites['bush'] = env(13); sprites['berrybush'] = env(20)
 sprites['rock0'] = env(8); sprites['rock1'] = env(9); sprites['rock2'] = env(10)
 sprites['ore'] = env(11); sprites['log'] = env(6); sprites['stump'] = env(5)
@@ -49,10 +50,10 @@ sprites['house0'] = struct(17)
 sprites['house1'] = recolor_hue(struct(17), -0.34, hue_range=GREEN)   # tejado rojo
 sprites['house2'] = recolor_hue(struct(18), 0.34, hue_range=GREEN)    # tejado azul
 sprites['house3'] = struct(10)
-sprites['warehouse'] = struct(21)
+sprites['warehouse'] = struct(19)  # granero entero, sin losa lateral
 sprites['lumber'] = struct(16)
 sprites['hunter'] = recolor_hue(struct(10), -0.05, hue_range=GREEN)
-sprites['inn'] = recolor_hue(struct(9), -0.28, hue_range=GREEN)       # tejado púrpura
+sprites['inn'] = recolor_hue(struct(17), -0.28, hue_range=GREEN)      # casa entera, tejado púrpura
 sprites['hall'] = struct(4)
 sprites['healer'] = struct(20)
 sprites['tower'] = struct(5)
@@ -66,6 +67,16 @@ sprites['market'] = struct(22)
 sprites['shrine'] = struct(12)
 sprites['shed'] = struct(3)
 sprites['gate'] = struct(8)
+def composite(top, wall=(238,226,196), door=(110,76,44), win=(90,120,140)):
+    # Algunos sprites RTS son solo la parte alta; se completa la fachada para
+    # que el edificio se vea entero y proporcionado en su huella.
+    im = Image.new('RGBA',(64,64),(0,0,0,0)); d = ImageDraw.Draw(im)
+    d.rectangle([12,30,52,63], fill=wall+(255,), outline=(90,70,50,255), width=2)
+    d.rectangle([27,44,37,63], fill=door+(255,))
+    d.rectangle([17,38,23,46], fill=win+(255,)); d.rectangle([41,38,47,46], fill=win+(255,))
+    im.alpha_composite(top,(0,0)); return im
+sprites['hall'] = composite(struct(4))
+sprites['tower'] = composite(struct(5), wall=(176,178,184), door=(80,62,48), win=(60,70,90))
 # Aldeanos: variantes de color del pack de unidades
 for i, n in enumerate([5, 6, 11, 12, 17, 18, 23, 24, 4, 10, 16, 22]):
     sprites[f'villager{i}'] = unit(n)
@@ -80,8 +91,11 @@ atlas = Image.new('RGBA', (COLS*CELL, rows*CELL), (0, 0, 0, 0))
 meta = {}
 for i, name in enumerate(names):
     x, y = (i % COLS)*CELL, (i // COLS)*CELL
-    atlas.alpha_composite(sprites[name].resize((CELL, CELL), Image.NEAREST), (x, y))
-    meta[name] = [x, y, CELL, CELL]
+    sp = sprites[name]
+    bbox = sp.getbbox() or (0,0,sp.width,sp.height)
+    trimmed = sp.crop(bbox)  # proporción original intacta, sin estirar a 64x64
+    atlas.alpha_composite(trimmed, (x, y))
+    meta[name] = [x, y, trimmed.width, trimmed.height]
 
 os.makedirs(f'{ROOT}/assets', exist_ok=True)
 atlas.save(f'{ROOT}/assets/atlas.png', optimize=True)

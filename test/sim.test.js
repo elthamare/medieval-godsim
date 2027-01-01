@@ -62,3 +62,9 @@ const bubbling=s.agents.filter(a=>a.bubble).length;
 ok(bubbling<=s.agents.length,'burbujas acotadas: '+bubbling);
 ok(s.agents.every(a=>a.bubbleCooldown>=0),'enfriamiento de burbuja presente');
 console.log(`OK ${n} comprobaciones`);
+// Los aldeanos no construyen por su cuenta: solo lo que coloca el jugador
+// (las tiendas de inmigrantes no son edificios).
+s=createGame(123); const seedBuildings=s.buildings.length;
+for(let i=0;i<40*20;i++)step(s,0.05);
+ok(s.buildings.length===seedBuildings,'sin edificios autónomos en 40 días: '+s.buildings.length);
+console.log(`OK extra: edificios estables sin jugador (${seedBuildings})`);
