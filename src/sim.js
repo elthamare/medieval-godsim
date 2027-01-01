@@ -184,15 +184,21 @@ function assignHomes(s){
     if(!a.home)a.tent=true;
   }
 }
-function perimeterPoint(s,b){
-  const def=BUILDINGS[b.type]; let best=null,bd=1e9;
+function perimeterPoint(s,b,slot=0){
+  const def=BUILDINGS[b.type],pts=[];
   for(let y=b.y-1;y<=b.y+def.h;y++)for(let x=b.x-1;x<=b.x+def.w;x++){
     if(x>=b.x&&x<b.x+def.w&&y>=b.y&&y<b.y+def.h)continue;
-    if(!passable(s,x,y))continue;
-    const d=Math.hypot(x-s.center.x,y-s.center.y); if(d<bd){bd=d;best=[x+0.5,y+0.5];}
+    if(passable(s,x,y))pts.push([x+0.5,y+0.5]);
   }
-  return best||[b.x+def.w/2,b.y+def.h+0.6];
+  if(!pts.length)return [b.x+def.w/2,b.y+def.h+0.6];
+  if(!slot){pts.sort((p,q)=>Math.hypot(p[0]-s.center.x,p[1]-s.center.y)-Math.hypot(q[0]-s.center.x,q[1]-s.center.y));return pts[0];}
+  const cx=b.x+def.w/2,cy=b.y+def.h/2;
+  pts.sort((p,q)=>Math.atan2(p[1]-cy,p[0]-cx)-Math.atan2(q[1]-cy,q[0]-cx));
+  return pts[Math.floor(slot*pts.length/3)%pts.length];
 }
+function distToBuilding(a,b){const def=BUILDINGS[b.type];
+  const dx=Math.max(b.x-a.x,0,a.x-(b.x+def.w)),dy=Math.max(b.y-a.y,0,a.y-(b.y+def.h));
+  return Math.hypot(dx,dy);}
 function nearestBuilding(s,type,x,y){ let best=null,bd=1e9;
   for(const b of s.buildings){ if(b.type!==type||!b.built)continue; const d=Math.hypot(b.x+BUILDINGS[b.type].w/2-x,b.y+BUILDINGS[b.type].h/2-y); if(d<bd){bd=d;best=b;} }
   return best; }
@@ -412,6 +418,28 @@ function updateAgent(s,a,dt){
     const dest=healer||home; a.state='sick';
     if(dest){goTo(s,a,dest.x+1,dest.y+1); if(moveAgent(s,a,dt,16))a.energy=clamp(a.energy+dt*30*mods.rest,0,100);}
     return; }
+  // Construir: constructores asignados a la obra (los 3 adultos sanos más
+  // cercanos), con prioridad sobre la rutina. Solo lo crítico lo interrumpe.
+  const site=s.buildings.find(b=>!b.built);
+  if(site){
+    site.builders=(site.builders||[]).filter(id=>s.agents.some(o=>o.id===id&&o.age>=14&&o.sick<=0));
+    if(site.builders.length<3){
+      const cand=s.agents.filter(o=>o.age>=14&&o.sick<=0&&!site.builders.includes(o.id))
+        .sort((p,q)=>distToBuilding(p,site)-distToBuilding(q,site));
+      for(const o of cand){ if(site.builders.length>=3)break; site.builders.push(o.id); }
+    }
+    if(site.builders.includes(a.id)&&a.hunger<92&&a.energy>10&&!(night&&a.energy<35)){
+      a.state='building'; bubble(a,'🔨'); a.atWork=distToBuilding(a,site)<1.7;
+      const pp=perimeterPoint(s,site,site.builders.indexOf(a.id)+1);
+      goTo(s,a,pp[0],pp[1]); moveAgent(s,a,dt,26);
+      if(distToBuilding(a,site)<1.9){
+        site.progress+=dt*1.7*(s.policies.longday?1.25:1);
+        if(site.progress>=1){site.built=true;site.progress=1;site.builders=[];
+          log(s,`✅ Construido: ${BUILDINGS[site.type].name}.`);assignHomes(s);assignJobs(s);}
+      }
+      return;
+    }
+  }
   // Comer
   if(a.hunger>68){ a.state='eating'; bubble(a,'🍞');
     const wh=nearestBuilding(s,'warehouse',a.x,a.y)||s.buildings.find(b=>b.id===a.home);
@@ -423,14 +451,6 @@ function updateAgent(s,a,dt){
     const home=s.buildings.find(b=>b.id===a.home);
     if(home){goTo(s,a,home.x+1,home.y+1); if(moveAgent(s,a,dt,22))a.energy=clamp(a.energy+dt*55*mods.rest,0,100);}
     else a.energy=clamp(a.energy+dt*34*mods.rest,0,100);
-    return; }
-  // Construir
-  const site=s.buildings.find(b=>!b.built);
-  const builders=s.agents.filter(o=>o.state==='building').length;
-  if(site&&a.age>=14&&(!a.job||builders===0)&&builders<3){ a.state='building'; bubble(a,'🔨');
-    const pp=perimeterPoint(s,site); goTo(s,a,pp[0],pp[1]);
-    if(moveAgent(s,a,dt,24)){ site.progress+=dt*0.9*(s.policies.longday?1.25:1);
-      if(site.progress>=1){site.built=true;site.progress=1;log(s,`✅ Construido: ${BUILDINGS[site.type].name}.`);assignHomes(s);} }
     return; }
   // Trabajar: a su puesto concreto y a producir allí
   if(a.job){ const b=s.buildings.find(o=>o.id===a.job);

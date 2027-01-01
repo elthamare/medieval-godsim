@@ -68,3 +68,18 @@ s=createGame(123); const seedBuildings=s.buildings.length;
 for(let i=0;i<40*20;i++)step(s,0.05);
 ok(s.buildings.length===seedBuildings,'sin edificios autónomos en 40 días: '+s.buildings.length);
 console.log(`OK extra: edificios estables sin jugador (${seedBuildings})`);
+
+// Obra colocada por el jugador: los aldeanos acuden y la terminan
+for(const seed of [1,42,777,12345,2027]){
+  s=createGame(seed); s.resources.wood=500; s.resources.stone=500;
+  let placed=null;
+  outer:for(let dy=-6;dy<=6&&!placed;dy++)for(let dx=-6;dx<=6;dx++){
+    const r=placeBuilding(s,'house',Math.round(s.center.x)+dx,Math.round(s.center.y)+dy);
+    if(r.ok){placed=r.building;break outer;}
+  }
+  ok(!!placed,'casa colocable seed '+seed);
+  let days=0;
+  while(!placed.built&&days<12){ for(let i=0;i<60;i++)step(s,1/60); days++; }
+  ok(placed.built,'casa terminada en '+days+' días (seed '+seed+', progreso '+placed.progress.toFixed(2)+')');
+}
+console.log('OK extra: la obra del jugador se termina');
