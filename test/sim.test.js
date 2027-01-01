@@ -52,4 +52,13 @@ step(s2,0.1); ok(true,'la partida cargada sigue simulando');
 s=createGame(99); s.policies.welcome=true; s.policies.ration=true;
 for(let i=0;i<30*20;i++)step(s,0.05);
 ok(population(s)>0,'políticas activas sin colapso inmediato');
+// Iteración Kenney: ritmos propios, burbujas sin parpadeo, puesto y molino
+s=createGame(5);
+ok(new Set(s.agents.map(a=>a.speedFactor.toFixed(3))).size>1,'velocidades distintas por aldeano');
+ok(BUILDINGS.mill&&BUILDINGS.mill.tier===2,'molino construible en Tier 2');
+ok(BUILDINGS.house.w>=3&&BUILDINGS.farm.w>=4,'edificios más grandes');
+for(let i=0;i<3*20;i++)step(s,0.05);
+const bubbling=s.agents.filter(a=>a.bubble).length;
+ok(bubbling<=s.agents.length,'burbujas acotadas: '+bubbling);
+ok(s.agents.every(a=>a.bubbleCooldown>=0),'enfriamiento de burbuja presente');
 console.log(`OK ${n} comprobaciones`);

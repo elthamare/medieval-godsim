@@ -5,23 +5,24 @@ export const SEASONS = ['Primavera','Verano','Otoño','Invierno'];
 export const DAYS_PER_SEASON = 10;
 
 export const BUILDINGS = {
-  house:    {name:'Casa', icon:'🏠', tier:1, w:2,h:2, cost:{wood:20}, cap:4, desc:'Aloja hasta 4 aldeanos y permite nacimientos.'},
-  warehouse:{name:'Almacén', icon:'📦', tier:1, w:3,h:3, cost:{wood:30,stone:10}, storage:400, desc:'+400 de capacidad y centraliza entregas.'},
-  lumber:   {name:'Cabaña de leñador', icon:'🪓', tier:1, w:2,h:2, cost:{wood:15}, jobs:2, near:'forest', desc:'Junto a bosque. Produce madera.'},
-  dock:     {name:'Muelle de pesca', icon:'🎣', tier:1, w:2,h:2, cost:{wood:15}, jobs:2, near:'water', desc:'Junto a agua. Produce comida.'},
-  farm:     {name:'Granja de trigo', icon:'🌾', tier:1, w:3,h:3, cost:{wood:10}, jobs:3, desc:'Comida en pradera. Vulnerable a sequía.'},
-  hunter:   {name:'Cabaña de cazador', icon:'🏹', tier:2, w:2,h:2, cost:{wood:20}, jobs:2, near:'forest', desc:'Comida y pieles junto a bosque.'},
-  well:     {name:'Pozo', icon:'🕳️', tier:2, w:1,h:1, cost:{stone:15,wood:5}, desc:'Mitiga sequía y enfermedad en su radio.'},
-  inn:      {name:'Posada', icon:'🍺', tier:2, w:3,h:2, cost:{wood:40,stone:10}, jobs:1, desc:'Moral, recuperación e ingresos.'},
-  hall:     {name:'Salón comunal', icon:'🏛️', tier:2, w:3,h:3, cost:{wood:50,stone:20}, desc:'Celebraciones y comunidad.'},
-  healer:   {name:'Botica', icon:'🌿', tier:2, w:2,h:2, cost:{wood:25,stone:5}, jobs:1, desc:'Cura enfermedades.'},
+  house:    {name:'Casa', icon:'🏠', tier:1, w:3,h:3, cost:{wood:20}, cap:4, desc:'Aloja hasta 4 aldeanos y permite nacimientos.'},
+  warehouse:{name:'Almacén', icon:'📦', tier:1, w:4,h:3, cost:{wood:30,stone:10}, storage:400, desc:'+400 de capacidad y centraliza entregas.'},
+  lumber:   {name:'Cabaña de leñador', icon:'🪓', tier:1, w:3,h:3, cost:{wood:15}, jobs:2, near:'forest', desc:'Junto a bosque. Produce madera.'},
+  dock:     {name:'Muelle de pesca', icon:'🎣', tier:1, w:3,h:2, cost:{wood:15}, jobs:2, near:'water', desc:'Junto a agua. Produce comida.'},
+  farm:     {name:'Granja de trigo', icon:'🌾', tier:1, w:4,h:4, cost:{wood:10}, jobs:3, desc:'Comida en pradera. Vulnerable a sequía.'},
+  hunter:   {name:'Cabaña de cazador', icon:'🏹', tier:2, w:3,h:3, cost:{wood:20}, jobs:2, near:'forest', desc:'Comida y pieles junto a bosque.'},
+  well:     {name:'Pozo', icon:'🕳️', tier:2, w:2,h:2, cost:{stone:15,wood:5}, desc:'Mitiga sequía y enfermedad en su radio.'},
+  inn:      {name:'Posada', icon:'🍺', tier:2, w:4,h:3, cost:{wood:40,stone:10}, jobs:1, desc:'Moral, recuperación e ingresos.'},
+  hall:     {name:'Salón comunal', icon:'🏛️', tier:2, w:4,h:4, cost:{wood:50,stone:20}, desc:'Celebraciones y comunidad.'},
+  healer:   {name:'Botica', icon:'🌿', tier:2, w:3,h:3, cost:{wood:25,stone:5}, jobs:1, desc:'Cura enfermedades.'},
+  mill:     {name:'Molino', icon:'🌬️', tier:2, w:3,h:3, cost:{wood:45,stone:15}, jobs:1, desc:'Muele el grano: +40% comida de granjas, cebada y huertos cercanos.'},
   wall:     {name:'Empalizada', icon:'🧱', tier:3, w:1,h:1, cost:{wood:5}, hp:120, desc:'Frena incursiones.'},
-  tower:    {name:'Torre de guardia', icon:'🗼', tier:3, w:1,h:1, cost:{wood:20,stone:20}, hp:160, desc:'Dispara a invasores y avisa.'},
-  barracks: {name:'Cuartel', icon:'⚔️', tier:3, w:3,h:2, cost:{wood:40,stone:20}, jobs:3, desc:'Milicianos que patrullan y defienden.'},
-  corral:   {name:'Corral de ganado', icon:'🐑', tier:0, market:true, w:3,h:3, cost:{wood:25,gold:10}, jobs:2, desc:'Comida estable y lana. (Mercado)'},
-  barley:   {name:'Cultivo de cebada', icon:'🍞', tier:0, market:true, w:3,h:3, cost:{wood:10,gold:5}, jobs:3, desc:'Resiste mejor la sequía. (Mercado)'},
-  orchard:  {name:'Huerto', icon:'🍎', tier:0, market:true, w:2,h:2, cost:{wood:8,gold:5}, jobs:2, desc:'Comida rápida en poco espacio. (Mercado)'},
-  quarry:   {name:'Cantera pequeña', icon:'⛏️', tier:0, market:true, w:2,h:2, cost:{wood:15,gold:10}, jobs:2, desc:'Extrae piedra deprisa. (Mercado)'},
+  tower:    {name:'Torre de guardia', icon:'🗼', tier:3, w:2,h:2, cost:{wood:20,stone:20}, hp:160, desc:'Dispara a invasores y avisa.'},
+  barracks: {name:'Cuartel', icon:'⚔️', tier:3, w:4,h:3, cost:{wood:40,stone:20}, jobs:3, desc:'Milicianos que patrullan y defienden.'},
+  corral:   {name:'Corral de ganado', icon:'🐑', tier:0, market:true, w:4,h:4, cost:{wood:25,gold:10}, jobs:2, desc:'Comida estable y lana. (Mercado)'},
+  barley:   {name:'Cultivo de cebada', icon:'🍞', tier:0, market:true, w:4,h:4, cost:{wood:10,gold:5}, jobs:3, desc:'Resiste mejor la sequía. (Mercado)'},
+  orchard:  {name:'Huerto', icon:'🍎', tier:0, market:true, w:3,h:3, cost:{wood:8,gold:5}, jobs:2, desc:'Comida rápida en poco espacio. (Mercado)'},
+  quarry:   {name:'Cantera pequeña', icon:'⛏️', tier:0, market:true, w:3,h:3, cost:{wood:15,gold:10}, jobs:2, desc:'Extrae piedra deprisa. (Mercado)'},
 };
 export const POLICIES = {
   levy:    {name:'Levas obligatorias', pro:'+50% fuerza de defensa', con:'−20% producción'},
@@ -31,7 +32,7 @@ export const POLICIES = {
   welcome: {name:'Acogida abierta', pro:'2× inmigrantes', con:'más tiendas y presión de comida'},
 };
 const NAMES = ['Aldo','Berta','Cedric','Duna','Elías','Fina','Gonzalo','Hilda','Ivo','Jimena','Lope','Marta','Nuño','Olga','Pelayo','Rosa','Sancho','Teresa','Urbano','Vera','Ximena','Yago','Zoraida','Alba','Bruno','Carmen','Diego','Elena','Fermín','Gala'];
-const ROLES = {child:'#e8c39e',idle:'#b8a888',lumber:'#7a4a21',dock:'#2e6f8e',farm:'#c9a227',hunter:'#4a6b2f',inn:'#8e3b5e',healer:'#3f9e6b',barracks:'#8a2f2f',builder:'#d97b29',corral:'#a67c52',barley:'#b5a642',orchard:'#5e9e3f',quarry:'#777777',warehouse:'#6b5b8e'};
+const ROLES = {child:'#e8c39e',idle:'#b8a888',lumber:'#7a4a21',dock:'#2e6f8e',farm:'#c9a227',hunter:'#4a6b2f',inn:'#8e3b5e',healer:'#3f9e6b',barracks:'#8a2f2f',mill:'#a98a5f',builder:'#d97b29',corral:'#a67c52',barley:'#b5a642',orchard:'#5e9e3f',quarry:'#777777',warehouse:'#6b5b8e'};
 
 export function rng(seed){ let a = seed>>>0 || 1; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -95,17 +96,17 @@ export function createGame(seed=12345){
   for(let y=34;y<68;y++)for(let x=34;x<68;x++){ let score=Math.hypot(x-50,y-52)*2;
     for(let dy=0;dy<8;dy++)for(let dx=0;dx<10;dx++){ const t=terrain[idx(x+dx,y+dy)]; if(t===T.WATER)score+=30; if(t===T.FOREST)score+=2; if(t===T.ROCK)score+=8; }
     if(score<best){best=score;cx=x;cy=y;} }
-  for(let y=cy;y<cy+8;y++)for(let x=cx;x<cx+11;x++) if(terrain[idx(x,y)]!==T.WATER) terrain[idx(x,y)]=T.GRASS;
+  for(let y=cy;y<cy+9;y++)for(let x=cx;x<cx+13;x++) if(terrain[idx(x,y)]!==T.WATER) terrain[idx(x,y)]=T.GRASS;
   addBuilding(s,'warehouse',cx+1,cy+1,true);
-  addBuilding(s,'house',cx+6,cy+1,true);
+  addBuilding(s,'house',cx+7,cy+1,true);
   // Sendero inicial
-  for(let x=cx-8;x<cx+14;x++) if(inMap(x,cy+5)&&terrain[idx(x,cy+5)]!==T.WATER) s.wear[idx(x,cy+5)]=14;
-  for(let y=cy-4;y<cy+10;y++) if(inMap(cx+4,y)&&terrain[idx(cx+4,y)]!==T.WATER) s.wear[idx(cx+4,y)]=10;
+  for(let x=cx-8;x<cx+16;x++) if(inMap(x,cy+6)&&terrain[idx(x,cy+5)]!==T.WATER) s.wear[idx(x,cy+6)]=14;
+  for(let y=cy-4;y<cy+11;y++) if(inMap(cx+5,y)&&terrain[idx(cx+4,y)]!==T.WATER) s.wear[idx(cx+5,y)]=10;
   const ages=[28,24,35,19,42];
-  for(let i=0;i<5;i++) spawnAgent(s,cx+4+rand()*4,cy+4+rand()*3,{age:ages[i],immigrant:false});
+  for(let i=0;i<5;i++) spawnAgent(s,cx+4+rand()*5,cy+5+rand()*3,{age:ages[i],immigrant:false});
   assignHomes(s);
   log(s,'🌱 Nace la aldea: un almacén, una casa y cinco almas. El resto depende de ti, dios menor.');
-  s.center={x:cx+5,y:cy+4};
+  s.center={x:cx+6,y:cy+5};
   return s;
 }
 export function log(s,msg){ s.log.push({day:Math.floor(s.day),msg}); if(s.log.length>400)s.log.splice(0,s.log.length-400); }
@@ -165,7 +166,13 @@ function spawnAgent(s,x,y,opts={}){
   const a={id:s.nextId++,name:NAMES[Math.floor(rand()*NAMES.length)],age:opts.age??(18+rand()*25),
     health:85+rand()*15,hunger:20+rand()*30,energy:70+rand()*30,morale:55+rand()*25,
     role:'idle',home:null,job:null,state:'idle',x,y,tx:x,ty:y,path:null,pathI:0,timer:0,
-    sick:0,bubble:null,bubbleT:0,carry:null,tent:false,phase:rand()*6.28,color:ROLES.idle};
+    sick:0,bubble:null,bubbleT:0,bubbleKey:null,bubbleCooldown:0,carry:null,tent:false,
+    phase:rand()*6.28,color:ROLES.idle,
+    speedFactor:0.82+rand()*0.36,          // cada uno anda a su ritmo
+    think:rand()*0.05,                     // retardo inicial escalonado
+    sprite:Math.floor(rand()*12),          // variante Kenney
+    workX:null,workY:null,workBuilding:null,workTimer:0,atWork:false,
+    idleMode:null,idleTimer:0,face:1};
   s.agents.push(a); return a;
 }
 function houses(s){ return s.buildings.filter(b=>b.type==='house'&&b.built); }
@@ -209,7 +216,7 @@ export function findPath(s,sx,sy,tx,ty){
   const push=(f,k)=>{heap.push([f,k]);let i=heap.length-1;while(i>0){const par=(i-1)>>1;if(heap[par][0]<=heap[i][0])break;[heap[par],heap[i]]=[heap[i],heap[par]];i=par;}};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
   let iter=0;
-  while(heap.length&&iter++<6000){
+  while(heap.length&&iter++<3000){
     const cur=pop()[1];
     if(cur===goal){ const path=[]; let k=cur;
       while(k!==undefined){path.push([k%W,Math.floor(k/W)]);k=came.get(k);} return path.reverse(); }
@@ -224,8 +231,11 @@ export function findPath(s,sx,sy,tx,ty){
   return null;
 }
 function goTo(s,a,x,y){
-  if(a.destX!==undefined&&Math.hypot(a.destX-x,a.destY-y)<0.8&&a.path){a.tx=x;a.ty=y;return;}
-  a.tx=x;a.ty=y;a.destX=x;a.destY=y;
+  if(a.destX!==undefined&&Math.hypot(a.destX-x,a.destY-y)<1.2){a.tx=x;a.ty=y;return;}
+  if(a.lastPathDay!==undefined&&s.day-a.lastPathDay<0.04&&a.path&&a.pathI<a.path.length){
+    a.tx=x;a.ty=y;a.destX=x;a.destY=y;return; // objetivo móvil: replanifica como mucho cada ~0.7 s
+  }
+  a.tx=x;a.ty=y;a.destX=x;a.destY=y;a.lastPathDay=s.day;
   a.path=findPath(s,a.x,a.y,x,y); a.pathI=0;
 }
 function arrivedAt(a){
@@ -241,17 +251,22 @@ function moveAgent(s,a,dtDays,speedCellsPerDay){
   const cx=clamp(Math.floor(a.x),0,W-1), cy=clamp(Math.floor(a.y),0,H-1);
   const wear=s.wear[idx(cx,cy)];
   const bonus=wear>60?1.35:wear>25?1.22:wear>8?1.12:1;
-  const step=speedCellsPerDay*2.3*bonus*dtDays;
+  const step=speedCellsPerDay*2.3*bonus*(a.speedFactor||1)*dtDays;
   if(d<0.08){ if(a.path&&a.pathI<a.path.length)a.pathI++; return arrivedAt(a); }
   const m=Math.min(step,d);
   const nx=a.x+dx/d*m, ny=a.y+dy/d*m;
+  if(dx!==0)a.face=dx>0?1:-1;
   if(passable(s,Math.floor(nx),Math.floor(ny))||s.terrain[idx(clamp(Math.floor(nx),0,W-1),clamp(Math.floor(ny),0,H-1))]!==T.WATER){a.x=nx;a.y=ny;}
   else { a.path=findPath(s,a.x,a.y,a.tx,a.ty); a.pathI=0; }
   s.wear[idx(cx,cy)]=Math.min(120,s.wear[idx(cx,cy)]+dtDays*2.2);
   a.phase+=dtDays*40;
   return arrivedAt(a);
 }
-function bubble(a,icon){ if(a.bubble!==icon){a.bubble=icon;a.bubbleT=2.5;} }
+function bubble(a,icon){
+  // Solo al empezar una acción distinta y con enfriamiento: nada de parpadeo.
+  if(a.bubbleKey===icon||a.bubbleCooldown>0)return;
+  a.bubbleKey=icon; a.bubble=icon; a.bubbleT=2.4; a.bubbleCooldown=0.45; // días
+}
 function addRes(s,r,amt){ const cap=storageCap(s);
   if(r==='gold'||r==='pelts'){s.resources[r]+=amt;return;}
   s.resources[r]=clamp(s.resources[r]+amt,0,cap); }
@@ -293,16 +308,21 @@ function produce(s,a,b,dt){
     rate*=well&&Math.hypot(well.x-b.x,well.y-b.y)<14?0.65:0.3; }
   if(s.events.drought>0&&b.type==='barley')rate*=0.7;
   const fertile=s.terrain[idx(clamp(b.x+1,0,W-1),clamp(b.y+1,0,H-1))]===T.FERTILE?1.35:1;
+  if(b.type==='farm'||b.type==='barley'||b.type==='orchard'){
+    const mill=nearestBuilding(s,'mill',b.x,b.y);
+    if(mill&&mill.workers.length&&Math.hypot(mill.x-b.x,mill.y-b.y)<17)rate*=1.4;
+  }
   switch(b.type){
-    case 'lumber': addRes(s,'wood',9*rate*dt); break;
-    case 'dock': addRes(s,'food',8*rate*dt); break;
-    case 'farm': addRes(s,'food',10*rate*fertile*dt); break;
-    case 'barley': addRes(s,'food',9*rate*fertile*dt); break;
-    case 'orchard': addRes(s,'food',11*rate*dt); break;
-    case 'hunter': addRes(s,'food',7*rate*dt); addRes(s,'pelts',1.2*rate*dt); break;
-    case 'corral': addRes(s,'food',8.5*rate*dt); addRes(s,'pelts',1.5*rate*dt); break;
-    case 'quarry': addRes(s,'stone',8*rate*dt); break;
+    case 'lumber': addRes(s,'wood',11*rate*dt); break;
+    case 'dock': addRes(s,'food',10*rate*dt); break;
+    case 'farm': addRes(s,'food',12.5*rate*fertile*dt); break;
+    case 'barley': addRes(s,'food',11*rate*fertile*dt); break;
+    case 'orchard': addRes(s,'food',13*rate*dt); break;
+    case 'hunter': addRes(s,'food',8.5*rate*dt); addRes(s,'pelts',1.2*rate*dt); break;
+    case 'corral': addRes(s,'food',10*rate*dt); addRes(s,'pelts',1.5*rate*dt); break;
+    case 'quarry': addRes(s,'stone',9.5*rate*dt); break;
     case 'inn': addRes(s,'gold',2.2*rate*mods.gold*dt); a.morale=clamp(a.morale+dt*4,0,100); break;
+    case 'mill': break;
     case 'healer': break;
     case 'barracks': break;
   }
@@ -313,9 +333,45 @@ function killAgent(s,a,cause){
   log(s,`${icons[cause]||'💀'} ${a.name} ha muerto (${cause}, ${Math.floor(a.age)} años).`);
   for(const o of s.agents) if(Math.hypot(o.x-a.x,o.y-a.y)<8)o.morale=clamp(o.morale-6,0,100);
 }
+
+// Puesto concreto de cada trabajador: va allí y trabaja allí, sin deambular.
+function workSpot(s,a,b){
+  const rand=s._rand, def=BUILDINGS[b.type];
+  a.workTimer-=0.01;
+  if(a.workBuilding===b.id&&a.workX!==null&&a.workTimer>0)return [a.workX,a.workY];
+  a.workBuilding=b.id; a.workTimer=0.7+rand()*0.9; // cambia de rincón de vez en cuando
+  const slot=Math.max(0,b.workers.indexOf(a.id));
+  let spot=null;
+  if(b.type==='lumber'||b.type==='hunter'){
+    const cells=[];
+    for(let y=b.y-7;y<b.y+def.h+7;y++)for(let x=b.x-7;x<b.x+def.w+7;x++)
+      if(inMap(x,y)&&s.terrain[idx(x,y)]===T.FOREST)cells.push([x,y]);
+    if(cells.length){ const c=cells[Math.floor(rand()*cells.length)]; spot=[c[0]+0.5,c[1]+0.85]; }
+  } else if(b.type==='dock'){
+    // Orilla transitable pegada al agua, un sitio por pescador
+    const cells=[];
+    for(let y=b.y-3;y<b.y+def.h+3;y++)for(let x=b.x-3;x<b.x+def.w+3;x++){
+      if(!passable(s,x,y))continue;
+      const nearWater=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>inMap(x+dx,y+dy)&&s.terrain[idx(x+dx,y+dy)]===T.WATER);
+      if(nearWater)cells.push([x,y]);
+    }
+    if(cells.length){ const c=cells[(slot*2+Math.floor(rand()*2))%cells.length]; spot=[c[0]+0.5,c[1]+0.5]; }
+  } else if(b.type==='farm'||b.type==='barley'||b.type==='orchard'||b.type==='corral'||b.type==='quarry'){
+    // Dentro del propio recinto, en su surco/zona
+    spot=[b.x+0.7+rand()*(def.w-1.4), b.y+0.9+rand()*(def.h-1.6)];
+  } else if(b.type==='barracks'){
+    const ang=(a.id*2.4+s.day*0.7)%(Math.PI*2);
+    spot=[clamp(s.center.x+Math.cos(ang)*(8+slot*2),2,W-3), clamp(s.center.y+Math.sin(ang)*(8+slot*2),2,H-3)];
+  }
+  if(!spot){ const pp=perimeterPoint(s,b); spot=[pp[0]+(slot%2?0.7:-0.7),pp[1]+(slot>1?0.6:0)]; }
+  a.workX=spot[0]; a.workY=spot[1];
+  return spot;
+}
+
 function updateAgent(s,a,dt){
   const rand=s._rand, mods=policyMods(s);
-  a.bubbleT-=dt*18; if(a.bubbleT<=0)a.bubble=null;
+  const prevState=a.state;
+  a.bubbleT-=dt*18; if(a.bubbleT<=0)a.bubble=null; a.bubbleCooldown=Math.max(0,(a.bubbleCooldown||0)-dt);
   a.age+=dt/40;
   a.hunger=clamp(a.hunger+dt*(a.age<14?18:22)*mods.foodUse,0,100);
   const night=s.time>0.78||s.time<0.22;
@@ -335,6 +391,8 @@ function updateAgent(s,a,dt){
   const moraleTarget=clamp(62+mods.morale+(s.buildings.some(b=>b.type==='inn'&&b.built)?8:0)+(s.buildings.some(b=>b.type==='hall'&&b.built)?6:0)-(a.tent?14:0)-(s.resources.food<10?18:0),5,98);
   a.morale=clamp(a.morale+(moraleTarget-a.morale)*dt*0.25,0,100);
 
+  // Retardo individual: nadie arranca a la vez que los demás.
+  if(a.think>0){ a.think-=dt; a.atWork=false; return; }
   // Combate / huida
   const threat=s.bandits.find(b=>Math.hypot(b.x-a.x,b.y-a.y)<9);
   if(threat){
@@ -358,7 +416,7 @@ function updateAgent(s,a,dt){
   if(a.hunger>68){ a.state='eating'; bubble(a,'🍞');
     const wh=nearestBuilding(s,'warehouse',a.x,a.y)||s.buildings.find(b=>b.id===a.home);
     if(wh){goTo(s,a,wh.x+1,wh.y+1);
-      if(moveAgent(s,a,dt,24)){ if(s.resources.food>=1){s.resources.food-=1;a.hunger=clamp(a.hunger-55,0,100);} else a.hunger=clamp(a.hunger-4,0,100); }}
+      if(moveAgent(s,a,dt,24)){ if(s.resources.food>=1){s.resources.food-=1;a.hunger=clamp(a.hunger-55,0,100);a.think=0.01+rand()*0.05;a.bubbleKey=null;} else a.hunger=clamp(a.hunger-4,0,100); }}
     return; }
   // Dormir
   if(night||a.energy<22){ a.state='resting'; bubble(a,'💤');
@@ -374,36 +432,58 @@ function updateAgent(s,a,dt){
     if(moveAgent(s,a,dt,24)){ site.progress+=dt*0.9*(s.policies.longday?1.25:1);
       if(site.progress>=1){site.built=true;site.progress=1;log(s,`✅ Construido: ${BUILDINGS[site.type].name}.`);assignHomes(s);} }
     return; }
-  // Trabajar
+  // Trabajar: a su puesto concreto y a producir allí
   if(a.job){ const b=s.buildings.find(o=>o.id===a.job);
-    if(b){ a.state='working'; bubble(a,b.type==='lumber'?'🪓':b.type==='dock'?'🎣':b.type==='farm'||b.type==='barley'?'🌾':b.type==='hunter'?'🏹':b.type==='healer'?'🌿':b.type==='barracks'?'⚔️':'🔨');
-      // Punto de trabajo: borde del edificio o recurso cercano
-      const pp=perimeterPoint(s,b); let wx=pp[0], wy=pp[1];
-      if(b.type==='lumber'||b.type==='hunter'){ outer:for(let r=1;r<8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)
-        if(inMap(b.x+dx,b.y+dy)&&s.terrain[idx(b.x+dx,b.y+dy)]===T.FOREST){wx=b.x+dx+0.5;wy=b.y+dy+0.5;break outer;} }
-      if(b.type==='dock'){ outer2:for(let r=1;r<8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)
-        if(inMap(b.x+dx,b.y+dy)&&s.terrain[idx(b.x+dx,b.y+dy)]===T.WATER){wx=b.x+dx+0.5;wy=b.y+dy+1.5;break outer2;} }
-      if(b.type==='barracks'){ const ang=s.day*2+a.id; wx=s.center.x+Math.cos(ang)*9; wy=s.center.y+Math.sin(ang)*9; }
+    if(b){ a.state='working';
+      bubble(a,b.type==='lumber'?'🪓':b.type==='dock'?'🎣':b.type==='farm'||b.type==='barley'?'🌾':b.type==='hunter'?'🏹':b.type==='healer'?'🌿':b.type==='barracks'?'⚔️':b.type==='mill'?'🌬️':'🔨');
+      const [wx,wy]=workSpot(s,a,b);
       goTo(s,a,wx,wy);
-      if(moveAgent(s,a,dt,24)){ produce(s,a,b,dt);
-        if(b.type==='healer'){ const sick=s.agents.find(o=>o.sick>0); if(sick){goTo(s,a,sick.x,sick.y);} }
+      a.atWork=moveAgent(s,a,dt,24);
+      if(a.atWork){ produce(s,a,b,dt);
+        if(b.type==='healer'){ const sick=s.agents.find(o=>o.sick>0&&Math.hypot(o.x-a.x,o.y-a.y)>2.5);
+          if(sick)goTo(s,a,sick.x,sick.y); }
       }
       return; } }
-  // Sin trabajo: recoger piedra, socializar o pasear
-  if(a.age>=14&&s.resources.stone<120&&rand()<0.5){ a.state='working'; bubble(a,'⛏️');
+  // Sin trabajo: ocio legible y poco frecuente. Una decisión cada rato,
+  // no un cambio de idea por tick: pasear, charlar en la posada o recoger piedra.
+  a.atWork=false;
+  a.idleTimer-=dt;
+  if(a.idleTimer<=0||!a.idleMode){
+    a.idleTimer=0.15+rand()*0.3;
+    const social=s.buildings.find(b=>(b.type==='inn'||b.type==='hall')&&b.built);
+    const roll=rand();
+    if(a.age>=14&&s.resources.stone<110&&roll<0.35)a.idleMode='stone';
+    else if(social&&roll<0.75)a.idleMode='social';
+    else a.idleMode='stroll';
+    a.idleTarget=null;
+  }
+  if(a.idleMode==='stone'){
     if(!s._rocks){s._rocks=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(s.terrain[idx(x,y)]===T.ROCK)s._rocks.push([x,y]);}
     let best=null,bd=1e9;
     for(const [x,y] of s._rocks){const d=Math.hypot(x-a.x,y-a.y);if(d<bd){bd=d;best=[x,y];}}
-    if(best){goTo(s,a,best[0]+0.5,best[1]+1.5); if(moveAgent(s,a,dt,22))addRes(s,'stone',3.5*dt*mods.production); return;}
+    if(best){ a.state='working'; bubble(a,'⛏️');
+      goTo(s,a,best[0]+0.5,best[1]+1.4);
+      a.atWork=moveAgent(s,a,dt,20);
+      if(a.atWork)addRes(s,'stone',3.5*dt*mods.production);
+      return; }
+    a.idleMode='stroll';
   }
   const social=s.buildings.find(b=>(b.type==='inn'||b.type==='hall')&&b.built);
-  a.state='social'; bubble(a,social?'🍺':'💬');
-  a.timer-=dt;
-  if(a.timer<=0){ a.timer=0.12+rand()*0.2;
-    if(social&&rand()<0.6)goTo(s,a,social.x+1+rand()*2,social.y+BUILDINGS[social.type].h+0.6);
-    else goTo(s,a,clamp(s.center.x+(rand()-0.5)*22,2,W-3),clamp(s.center.y+(rand()-0.5)*22,2,H-3));
+  a.state='social';
+  if(!a.idleTarget){
+    if(a.idleMode==='social'&&social)
+      a.idleTarget=[social.x+0.8+rand()*(BUILDINGS[social.type].w-1.6),
+                    social.y+BUILDINGS[social.type].h+0.7+rand()*0.8];
+    else
+      a.idleTarget=[clamp(s.center.x+(rand()-0.5)*16,2,W-3),
+                    clamp(s.center.y+(rand()-0.5)*16,2,H-3)];
   }
-  if(moveAgent(s,a,dt,17))a.morale=clamp(a.morale+dt*3,0,100);
+  goTo(s,a,a.idleTarget[0],a.idleTarget[1]);
+  if(moveAgent(s,a,dt,13)){ // paseo lento, se lee como ocio
+    bubble(a,a.idleMode==='social'?'🍺':'💬');
+    a.morale=clamp(a.morale+dt*3,0,100);
+    if(rand()<dt*2){a.idleTarget=null;a.think=0.02+rand()*0.06;} // pausa antes de otro paseo
+  }
 }
 function updateBandits(s,dt){
   const rand=s._rand;
