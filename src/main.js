@@ -1,11 +1,11 @@
-// Medieval Godsim v7 — región de pueblos autónomos. Control indirecto:
+// Medieval Godsim v8 — región de pueblos autónomos. Control indirecto:
 // encargas obras y políticas; cada pueblo elige dónde y cómo. Sin colocación.
 import {W,H,T,SEASONS,BUILDINGS,VILLAGE_POLICIES,REGION_POLICIES,REPLACEMENT_POLICIES,
   createGame,step,dateOf,population,villagePop,avgMorale,serialize,deserialize,wearLevel,
   queueBuilding,cancelQueue,moveQueue,markDemolish,unlockedBuildings,buildingUnlockInfo,
   choosePolicy,replaceRuler,orderExpedition,renameVillage,setTradePolicy,villageById}
-  from './sim.js?v=7';
-import {ATLAS_META,ATLAS_PNG} from './atlas.js?v=7';
+  from './sim.js?v=8';
+import {ATLAS_META,ATLAS_PNG} from './atlas.js?v=8';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'), ctx=canvas.getContext('2d');
@@ -15,7 +15,7 @@ const idx=(x,y)=>y*W+x;
 function hash(x,y,k=0){let n=(x*374761393+y*668265263+k*974634211)>>>0;
   n=(n^(n>>13))*1274126177>>>0;return((n^(n>>16))>>>0)/4294967295;}
 const CHAR_LABEL={agricola:'agrícola',pesquero:'pesquero',bosque:'de bosque',comercial:'comercial',devoto:'devoto'};
-const DAY_SECONDS=16, CELL_PX=16, SAVE_KEY='medieval-godsim-v6-save', PREF_KEY='medieval-godsim-v6-prefs';
+const DAY_SECONDS=16, CELL_PX=8, SAVE_KEY='medieval-godsim-v6-save', PREF_KEY='medieval-godsim-v6-prefs';
 const RES=[['wood','🪵','Madera'],['stone','🪨','Piedra'],['food','🌾','Comida'],['hides','🦌','Pieles'],['gold','🪙','Oro']];
 const RES_ICON=Object.fromEntries(RES.map(([k,i])=>[k,i])); RES_ICON.pelts='🦌';
 const SEASON_ICON={'Primavera':'🌱','Verano':'☀️','Otoño':'🍂','Invierno':'❄️'};
@@ -29,7 +29,7 @@ const GROUP_ICON={vivienda:'🏠',housing:'🏠',produccion:'🪓',producción:'
 // ---------- Estado ----------
 let state=null, speed=1, selectedVillageId=null, sheetVillageId=null;
 let cam={x:W/2,y:H/2,zoom:6}, camAnim=null;
-let terrainCanvas=null,decoCanvas=null,wearCanvas=null,terrainSeason=null,wearTimer=0;
+let terrainCanvas=null,decoCanvas=null,wearCanvas=null,terrainSeason=null,wearTimer=0,bgPattern=null;
 let lastLogSeen=0, seenElectionIds=new Set(), regionElectionId=null, modalKind=null;
 let prefs={muted:false,volume:60};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREF_KEY)||'{}'));}catch(e){/* prefs corruptas: fuera */}
@@ -45,8 +45,7 @@ function afterStateSwap(fitRegion){
   lastLogSeen=(state.log||[]).length;
   terrainCanvas=null;terrainSeason=null;wearCanvas=null;
   closeSheet();closeModal(true);
-  if(atlasReady)renderTerrain();
-  renderWear();
+  if(atlasReady)scheduleTerrain();
   if(fitRegion)fitCamera();
   refreshRibbon();refreshBadges();
 }
@@ -137,7 +136,10 @@ addEventListener('pointerdown',()=>{AudioSys.init();AudioSys.ctx?.resume();});
 // ---------- Atlas Kenney ----------
 const atlasImg=new Image(); let atlasReady=false;
 const tintCache=new Map();
-atlasImg.onload=()=>{atlasReady=true;tintCache.clear();renderTerrain();};
+atlasImg.onload=()=>{atlasReady=true;tintCache.clear();scheduleTerrain();};
+let terrainQueued=false;
+function scheduleTerrain(){ if(terrainQueued)return; terrainQueued=true;
+  requestAnimationFrame(()=>setTimeout(()=>{terrainQueued=false;renderTerrain();renderWear();},0)); }
 atlasImg.src='data:image/png;base64,'+ATLAS_PNG;
 function spr(c,name,x,y,w,h){
   const m=ATLAS_META[name]; if(!m||!atlasReady)return false;
@@ -189,7 +191,7 @@ function renderTerrain(){
     const cx=(gx*6+hash(gx,gy,31)*5)*CELL_PX,cy=(gy*6+hash(gy,gx,31)*5)*CELL_PX;
     blob(c,cx,cy,CELL_PX*(3.5+hash(gx,gy,32)*4.5),pal.greens[Math.floor(hash(gx,gy,33)*pal.greens.length)],0.5);
   }
-  for(let k=0;k<5200;k++){
+  for(let k=0;k<2600;k++){
     const x=hash(k,7,41)*W*CELL_PX,y=hash(7,k,41)*H*CELL_PX,r=hash(k,k,42);
     c.fillStyle=r<0.72?'rgba(58,108,46,0.38)':r<0.9?'rgba(168,206,120,0.38)':r<0.96?'rgba(242,230,162,0.8)':'rgba(232,139,176,0.75)';
     c.fillRect(x,y,r<0.9?1.6:2.4,r<0.72?3:2.2);
@@ -228,6 +230,8 @@ function renderTerrain(){
   for(const v of state.villages||[])
     for(let yy=Math.floor(v.cy)-4;yy<=v.cy+4;yy++)for(let xx=Math.floor(v.cx)-4;xx<=v.cx+4;xx++)
       if(xx>=0&&yy>=0&&xx<W&&yy<H&&Math.hypot(xx-v.cx,yy-v.cy)<=4.5)clear.add(yy*W+xx);
+  if(state.wear)for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+    if(wearLevel(state.wear[idx(x,y)])>0)clear.add(y*W+x); // nada de árboles en el camino
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     if(clear.has(y*W+x))continue;
     const t=state.terrain[idx(x,y)],px=x*CELL_PX,py=y*CELL_PX;
@@ -237,7 +241,8 @@ function renderTerrain(){
       const jx=(hash(x,y,8)-0.5)*CELL_PX*1.15,jy=(hash(y,x,8)-0.5)*CELL_PX*0.85;
       const sc=1.0+hash(x,y,9)*0.85,kind=hash(x,y,11);
       // copa ancha: sombra blanda + árbol grande
-      blob(d,px+CELL_PX/2+jx,py+CELL_PX*0.98+jy,CELL_PX*0.85*sc,'rgba(40,70,34,A)',0.35);
+      d.fillStyle='rgba(40,70,34,0.35)';d.beginPath();
+      d.ellipse(px+CELL_PX/2+jx,py+CELL_PX*0.98+jy,CELL_PX*0.8*sc,CELL_PX*0.34*sc,0,0,7);d.fill();
       if(kind<0.8)sprFit(d,'tree'+Math.floor(hash(x,y,10)*4),px+CELL_PX/2+jx,py+CELL_PX*1.05+jy,CELL_PX*1.6*sc,CELL_PX*1.6*sc);
       else sprFit(d,kind<0.92?'bush':'berrybush',px+CELL_PX/2+jx,py+CELL_PX*0.98+jy,CELL_PX*1.5*sc,CELL_PX*1.5*sc);
       if(hash(x,y,14)<0.35)sprFit(d,'bush',px+CELL_PX*(0.05+hash(x,y,15)*0.9),py+CELL_PX*1.08,CELL_PX*1.0,CELL_PX*1.0);
@@ -263,6 +268,11 @@ function renderWear(){
   const c=wearCanvas.getContext('2d');
   c.clearRect(0,0,wearCanvas.width,wearCanvas.height);
   if(!state.wear)return;
+  // el camino que emerge tala la decoración que lo invade
+  if(decoCanvas){const d=decoCanvas.getContext('2d');
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+      if(wearLevel(state.wear[idx(x,y)])>0)
+        d.clearRect(x*CELL_PX-2,y*CELL_PX-2,CELL_PX+4,CELL_PX+4);}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const v=state.wear[idx(x,y)],lvl=wearLevel(v);
     if(!lvl||state.terrain[idx(x,y)]===T.WATER)continue;
@@ -275,7 +285,7 @@ function renderWear(){
       g.addColorStop(1,st.core+'0)');
       c.fillStyle=g;c.beginPath();c.arc(bx,by,r,0,7);c.fill();};
     bl(cx+(hash(x,y,21)-0.5)*3,cy+(hash(y,x,21)-0.5)*3,CELL_PX*st.r*1.5,0.95);
-    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
       const nx=x+dx,ny=y+dy;
       if(nx<0||ny<0||nx>=W||ny>=H)continue;
       if(wearLevel(state.wear[idx(nx,ny)])>0&&state.terrain[idx(nx,ny)]!==T.WATER)
@@ -358,7 +368,6 @@ function drawBuilding(c,b,sx,sy,z,village){
   const color=village?.color||'#8a5a2b';
   c.save();
   if(village?.abandoned)c.globalAlpha=0.8;
-  try{c.filter='saturate(1.3) contrast(1.1)';}catch(e){}
   // claro de tierra batida: el edificio se lee sobre hierba y bosque
   c.fillStyle='rgba(216,196,150,0.85)';
   c.beginPath();c.ellipse(sx+w/2,sy+h-z*0.22,Math.max(w*0.62,20),Math.max(z*0.62,9),0,0,7);c.fill();
@@ -522,7 +531,7 @@ function drawAgent(c,a,sx,sy,z,village,seenBubbles){
     (role==='barracks'||role==='militia'||role==='guard'||role==='soldier')?'militia':
     'villager'+(Math.abs(a.id||0)%12);
   const faceLeft=prev&&a.x<prev.x-0.001;
-  c.save();try{c.filter='saturate(1.45) contrast(1.18)';}catch(e){}
+  c.save();
   if(faceLeft){c.translate(sx,0);c.scale(-1,1);c.translate(-sx,0);}
   const ok=sprFit(c,name,sx,sy+z*0.38-bob,size*0.72,size);
   c.restore();
@@ -600,7 +609,7 @@ function drawBanner(c,v,sx,sy,z,selected){
 
 // ---------- Cámara y lienzo ----------
 function resize(){
-  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const dpr=Math.min(1.5,window.devicePixelRatio||1);
   canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
@@ -623,15 +632,22 @@ function screenToWorld(px,py){
 function draw(){
   const z=cam.zoom,ox=viewW()/2-cam.x*z,oy=viewH()/2-cam.y*z;
   ctx.fillStyle='#6d9a4c';ctx.fillRect(0,0,viewW(),viewH());
-  // textura de pradera más allá del mapa: nada de franjas lisas
-  for(let gy=0;gy<viewH()/46+1;gy++)for(let gx=0;gx<viewW()/46+1;gx++){
-    const bx=gx*46+hash(gx,gy,201)*30,by=gy*46+hash(gy,gx,201)*30;
-    blob(ctx,bx,by,34+hash(gx,gy,202)*30,
-      hash(gx,gy,203)<0.5?'rgba(96,150,70,A)':'rgba(128,178,88,A)',0.45);
+  // textura de pradera más allá del mapa: patrón cacheado, cero gradientes por frame
+  if(!bgPattern){
+    const pc=document.createElement('canvas');pc.width=pc.height=184;
+    const p=pc.getContext('2d');p.fillStyle='#6d9a4c';p.fillRect(0,0,184,184);
+    for(let gy=0;gy<4;gy++)for(let gx=0;gx<4;gx++)
+      blob(p,gx*46+hash(gx,gy,201)*30,gy*46+hash(gy,gx,201)*30,34+hash(gx,gy,202)*30,
+        hash(gx,gy,203)<0.5?'rgba(96,150,70,A)':'rgba(128,178,88,A)',0.45);
+    bgPattern=ctx.createPattern(pc,'repeat');
   }
-  if(terrainCanvas)ctx.drawImage(terrainCanvas,ox,oy,W*z,H*z);
-  if(wearCanvas)ctx.drawImage(wearCanvas,ox,oy,W*z,H*z);
-  if(decoCanvas)ctx.drawImage(decoCanvas,ox,oy,W*z,H*z);
+  ctx.fillStyle=bgPattern;ctx.fillRect(0,0,viewW(),viewH());
+  // solo el subrectángulo visible de cada lienzo prerenderizado
+  const vx0=Math.max(0,Math.floor(cam.x-viewW()/2/z)-2),vx1=Math.min(W,Math.ceil(cam.x+viewW()/2/z)+2);
+  const vy0=Math.max(0,Math.floor(cam.y-viewH()/2/z)-2),vy1=Math.min(H,Math.ceil(cam.y+viewH()/2/z)+2);
+  for(const cv of [terrainCanvas,wearCanvas,decoCanvas])
+    if(cv)ctx.drawImage(cv,vx0*CELL_PX,vy0*CELL_PX,(vx1-vx0)*CELL_PX,(vy1-vy0)*CELL_PX,
+      ox+vx0*z,oy+vy0*z,(vx1-vx0)*z,(vy1-vy0)*z);
   // brillos de agua animados solo en el viewport
   if(z>=6){
     const x0=Math.max(0,Math.floor(cam.x-viewW()/2/z)),x1=Math.min(W-1,Math.ceil(cam.x+viewW()/2/z));
@@ -1313,16 +1329,16 @@ function frame(now){
     AudioSys.music();
   }
   // estación nueva: repintar terreno con su paleta
-  if(state&&terrainCanvas&&dateOf(state).season!==terrainSeason&&atlasReady)renderTerrain();
+  if(state&&terrainCanvas&&dateOf(state).season!==terrainSeason&&atlasReady)scheduleTerrain();
   wearTimer+=dt;
-  if(wearTimer>2.5){wearTimer=0;renderWear();}
+  if(wearTimer>5){wearTimer=0;renderWear();}
   draw();
   uiTimer+=dt;
   if(uiTimer>0.3){uiTimer=0;refreshRibbon();tickSheet();}
   pollTimer+=dt;
   if(pollTimer>0.6){pollTimer=0;pollElections();pollLog();}
   autosaveTimer+=dt;
-  if(autosaveTimer>5){autosaveTimer=0;if(state)saveGame(true);}
+  if(autosaveTimer>15){autosaveTimer=0;if(state)saveGame(true);}
   sheetTimer+=dt;
   if(sheetTimer>2.2){sheetTimer=0;
     // refresco completo del pergamino sin robar scroll ni interrumpir toques
