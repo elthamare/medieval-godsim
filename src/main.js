@@ -1,11 +1,11 @@
-// Medieval Godsim v6 — región de pueblos autónomos. Control indirecto:
+// Medieval Godsim v7 — región de pueblos autónomos. Control indirecto:
 // encargas obras y políticas; cada pueblo elige dónde y cómo. Sin colocación.
 import {W,H,T,SEASONS,BUILDINGS,VILLAGE_POLICIES,REGION_POLICIES,REPLACEMENT_POLICIES,
   createGame,step,dateOf,population,villagePop,avgMorale,serialize,deserialize,wearLevel,
   queueBuilding,cancelQueue,moveQueue,markDemolish,unlockedBuildings,buildingUnlockInfo,
   choosePolicy,replaceRuler,orderExpedition,renameVillage,setTradePolicy,villageById}
-  from './sim.js?v=6';
-import {ATLAS_META,ATLAS_PNG} from './atlas.js?v=6';
+  from './sim.js?v=7';
+import {ATLAS_META,ATLAS_PNG} from './atlas.js?v=7';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'), ctx=canvas.getContext('2d');
@@ -15,7 +15,7 @@ const idx=(x,y)=>y*W+x;
 function hash(x,y,k=0){let n=(x*374761393+y*668265263+k*974634211)>>>0;
   n=(n^(n>>13))*1274126177>>>0;return((n^(n>>16))>>>0)/4294967295;}
 const CHAR_LABEL={agricola:'agrícola',pesquero:'pesquero',bosque:'de bosque',comercial:'comercial',devoto:'devoto'};
-const DAY_SECONDS=20, CELL_PX=16, SAVE_KEY='medieval-godsim-v6-save', PREF_KEY='medieval-godsim-v6-prefs';
+const DAY_SECONDS=16, CELL_PX=16, SAVE_KEY='medieval-godsim-v6-save', PREF_KEY='medieval-godsim-v6-prefs';
 const RES=[['wood','🪵','Madera'],['stone','🪨','Piedra'],['food','🌾','Comida'],['hides','🦌','Pieles'],['gold','🪙','Oro']];
 const RES_ICON=Object.fromEntries(RES.map(([k,i])=>[k,i])); RES_ICON.pelts='🦌';
 const SEASON_ICON={'Primavera':'🌱','Verano':'☀️','Otoño':'🍂','Invierno':'❄️'};
@@ -37,7 +37,7 @@ function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}c
 
 function newGame(){
   state=createGame(Math.floor(Math.random()*1e9));
-  afterStateSwap(true);
+  afterStateSwap(true);saveGame(true);
 }
 function afterStateSwap(fitRegion){
   selectedVillageId=null;sheetVillageId=null;regionElectionId=null;
@@ -50,9 +50,18 @@ function afterStateSwap(fitRegion){
   if(fitRegion)fitCamera();
   refreshRibbon();refreshBadges();
 }
+function regionFrame(){
+  const vs=(state?.villages||[]).filter(v=>!v.abandoned);
+  if(!vs.length)return{x:W/2,y:H/2,zoom:Math.min(viewW()/W,viewH()/H)};
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const v of vs){x0=Math.min(x0,v.cx);x1=Math.max(x1,v.cx);y0=Math.min(y0,v.cy);y1=Math.max(y1,v.cy);}
+  const pad=17,bw=(x1-x0)+pad*2,bh=(y1-y0)+pad*2;
+  const zoom=clamp(Math.min(viewW()/bw,viewH()/bh),minZoom(),26);
+  return{x:(x0+x1)/2,y:(y0+y1)/2,zoom};
+}
 function fitCamera(){
-  const z=Math.min(canvas.clientWidth/W,canvas.clientHeight/H);
-  cam={x:W/2,y:H/2,zoom:clamp(z,1.5,60)};camAnim=null;
+  const f=regionFrame();
+  cam={x:f.x,y:f.y,zoom:f.zoom};camAnim=null;clampCam();
 }
 function villageOf(id){ try{return villageById(state,id)||null;}catch(e){
   return (state.villages||[]).find(v=>v.id===id)||null; } }
@@ -151,9 +160,9 @@ function tintedSprite(name,color){
   const c=cv.getContext('2d');
   c.drawImage(atlasImg,m[0],m[1],m[2],m[3],0,0);
   c.globalCompositeOperation='source-atop';
-  c.globalAlpha=0.52;c.fillStyle=color;
+  c.globalAlpha=0.36;c.fillStyle=color;
   c.fillRect(0,0,m[2],m[3]*0.5);
-  c.globalAlpha=0.22;c.fillRect(0,m[3]*0.5,m[2],m[3]*0.14);
+  c.globalAlpha=0.14;c.fillRect(0,m[3]*0.5,m[2],m[3]*0.14);
   tintCache.set(key,cv);return cv;
 }
 function blob(c,cx,cy,r,color,alpha=1){
@@ -210,7 +219,17 @@ function renderTerrain(){
   decoCanvas=document.createElement('canvas');
   decoCanvas.width=W*CELL_PX;decoCanvas.height=H*CELL_PX;
   const d=decoCanvas.getContext('2d');d.imageSmoothingEnabled=false;
+  const clear=new Set();
+  for(const b of state.buildings||[]){
+    const def=BUILDINGS[b.type]||{w:3,h:3};
+    for(let yy=b.y-2;yy<b.y+(def.h||3)+2;yy++)for(let xx=b.x-2;xx<b.x+(def.w||3)+2;xx++)
+      if(xx>=0&&yy>=0&&xx<W&&yy<H)clear.add(yy*W+xx);
+  }
+  for(const v of state.villages||[])
+    for(let yy=Math.floor(v.cy)-4;yy<=v.cy+4;yy++)for(let xx=Math.floor(v.cx)-4;xx<=v.cx+4;xx++)
+      if(xx>=0&&yy>=0&&xx<W&&yy<H&&Math.hypot(xx-v.cx,yy-v.cy)<=4.5)clear.add(yy*W+xx);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(clear.has(y*W+x))continue;
     const t=state.terrain[idx(x,y)],px=x*CELL_PX,py=y*CELL_PX;
     if(t===T.FOREST){
       const density=hash(Math.floor(x/4),Math.floor(y/4),61)*0.6+hash(x,y,62)*0.4;
@@ -219,7 +238,7 @@ function renderTerrain(){
       const sc=1.0+hash(x,y,9)*0.85,kind=hash(x,y,11);
       // copa ancha: sombra blanda + árbol grande
       blob(d,px+CELL_PX/2+jx,py+CELL_PX*0.98+jy,CELL_PX*0.85*sc,'rgba(40,70,34,A)',0.35);
-      if(kind<0.8)sprFit(d,'tree'+Math.floor(hash(x,y,10)*4),px+CELL_PX/2+jx,py+CELL_PX*1.05+jy,CELL_PX*1.9*sc,CELL_PX*1.9*sc);
+      if(kind<0.8)sprFit(d,'tree'+Math.floor(hash(x,y,10)*4),px+CELL_PX/2+jx,py+CELL_PX*1.05+jy,CELL_PX*1.6*sc,CELL_PX*1.6*sc);
       else sprFit(d,kind<0.92?'bush':'berrybush',px+CELL_PX/2+jx,py+CELL_PX*0.98+jy,CELL_PX*1.5*sc,CELL_PX*1.5*sc);
       if(hash(x,y,14)<0.35)sprFit(d,'bush',px+CELL_PX*(0.05+hash(x,y,15)*0.9),py+CELL_PX*1.08,CELL_PX*1.0,CELL_PX*1.0);
     }else if(t===T.ROCK){
@@ -326,20 +345,25 @@ function scaffold(c,sx,sy,w,h,z,progress){
     c.fillText('🔨',sx-2,by-2);}
 }
 function pennant(c,x,y,z,color){
-  const ph=Math.max(9,z*0.95);
+  const ph=Math.max(15,z*1.15);
   c.strokeStyle='#5d4423';c.lineWidth=Math.max(1.2,z*0.07);
   c.beginPath();c.moveTo(x,y);c.lineTo(x,y-ph);c.stroke();
   const wave=Math.sin(performance.now()/320+x)*z*0.06;
   c.fillStyle=color;c.beginPath();
-  c.moveTo(x,y-ph);c.lineTo(x+z*0.72,y-ph+z*0.2+wave);c.lineTo(x,y-ph+z*0.42);
+  c.moveTo(x,y-ph);c.lineTo(x+Math.max(11,z*0.85),y-ph+z*0.24+wave);c.lineTo(x,y-ph+Math.max(8,z*0.5));
   c.closePath();c.fill();
 }
 function drawBuilding(c,b,sx,sy,z,village){
   const def=BUILDINGS[b.type]||{w:3,h:3},w=(def.w||3)*z,h=(def.h||3)*z;
   const color=village?.color||'#8a5a2b';
   c.save();
-  if(village?.abandoned)c.globalAlpha=0.75;
-  c.fillStyle='rgba(0,0,0,0.22)';
+  if(village?.abandoned)c.globalAlpha=0.8;
+  try{c.filter='saturate(1.3) contrast(1.1)';}catch(e){}
+  // claro de tierra batida: el edificio se lee sobre hierba y bosque
+  c.fillStyle='rgba(216,196,150,0.85)';
+  c.beginPath();c.ellipse(sx+w/2,sy+h-z*0.22,Math.max(w*0.62,20),Math.max(z*0.62,9),0,0,7);c.fill();
+  c.strokeStyle='rgba(120,92,52,0.55)';c.lineWidth=Math.max(1.2,z*0.06);c.stroke();
+  c.fillStyle='rgba(0,0,0,0.3)';
   c.beginPath();c.ellipse(sx+w/2,sy+h-z*0.16,w*0.46,z*0.3,0,0,7);c.fill();
   const names=BUILD_SPRITE[b.type]||(ATLAS_META[b.type]?[b.type]:[]);
   const variant=(b.variant!=null?Math.abs(b.variant):Math.abs(b.id||0));
@@ -423,7 +447,7 @@ function drawBuilding(c,b,sx,sy,z,village){
     }
     else if(names.length){
       const name=names[variant%names.length];
-      sprFit(c,name,sx+w/2,sy+h-z*0.06,w*0.98,h*1.1,village&&!village.abandoned?color:null);
+      sprFit(c,name,sx+w/2,sy+h-z*0.02,Math.max(w*1.22,36),Math.max(h*1.32,36),village&&!village.abandoned?color:null);
       if(b.type==='mill'&&b.built){ // aspas girando de verdad
         const bs=z*2.6,cx=sx+w/2,cy=sy+h*0.08;
         c.save();c.translate(cx,cy);c.rotate(performance.now()/1400+(b.id||0));
@@ -435,12 +459,12 @@ function drawBuilding(c,b,sx,sy,z,village){
         c.fillRect(sx+w*0.24,sy+h*0.52,Math.max(2,z*0.18),Math.max(2,z*0.18));
         c.fillRect(sx+w*0.68,sy+h*0.52,Math.max(2,z*0.18),Math.max(2,z*0.18));}
     }
-    else sprFit(c,'shed',sx+w/2,sy+h-z*0.06,w*0.95,h*0.95,color);
+    else sprFit(c,'shed',sx+w/2,sy+h-z*0.02,Math.max(w*1.15,34),Math.max(h*1.2,34),color);
     c.restore();
   };
   if(b.built){
     drawSprite(1);
-    if(z>=9&&village&&!village.abandoned&&!FIELD_TYPES.has(b.type)&&
+    if(z>=5&&village&&!village.abandoned&&!FIELD_TYPES.has(b.type)&&
        (def.w>=3||['hall','castle','tower','market','shrine'].includes(b.type)))
       pennant(c,sx+w*0.5,sy+h*0.14,z,color);
   }else{
@@ -462,11 +486,12 @@ function drawBuilding(c,b,sx,sy,z,village){
 const agentPrev=new Map();
 function drawAgent(c,a,sx,sy,z,village,seenBubbles){
   const color=village?.color||'#b8a888';
-  if(z<9){ // zoom región: puntito del color del pueblo
-    c.fillStyle=color;c.strokeStyle='rgba(255,250,232,0.9)';c.lineWidth=1.2;
-    c.beginPath();c.arc(sx,sy,Math.max(2.2,z*0.34),0,7);c.fill();c.stroke();
-    if(a.isRuler){c.strokeStyle='#d99a16';c.lineWidth=2;
-      c.beginPath();c.arc(sx,sy,Math.max(4,z*0.55),0,7);c.stroke();}
+  if(z<7){ // zoom región: puntito del color del pueblo, bien visible
+    c.fillStyle=color;c.strokeStyle='rgba(255,250,232,0.95)';c.lineWidth=1.6;
+    c.beginPath();c.arc(sx,sy,Math.max(3.4,z*0.42),0,7);c.fill();c.stroke();
+    if(a.isRuler){c.strokeStyle='#d99a16';c.lineWidth=2.4;
+      c.beginPath();c.arc(sx,sy,Math.max(6,z*0.68),0,7);c.stroke();
+      c.font='11px serif';c.textAlign='center';c.fillText('👑',sx,sy-7);}
     return;
   }
   const prev=agentPrev.get(a.id);
@@ -491,19 +516,19 @@ function drawAgent(c,a,sx,sy,z,village,seenBubbles){
     c.font=`${Math.max(11,z*0.62)}px serif`;c.textAlign='center';
     c.fillText(icon,cxp,cyp-z*0.42);
   }
-  const size=z*((a.age!=null&&a.age<14)?1.65:2.3);
+  const size=Math.max(z*((a.age!=null&&a.age<14)?1.8:2.5),a.isRuler?40:30);
   const role=String(a.role||'');
   const name=role==='bandit'?'bandit':
     (role==='barracks'||role==='militia'||role==='guard'||role==='soldier')?'militia':
     'villager'+(Math.abs(a.id||0)%12);
   const faceLeft=prev&&a.x<prev.x-0.001;
-  c.save();
+  c.save();try{c.filter='saturate(1.45) contrast(1.18)';}catch(e){}
   if(faceLeft){c.translate(sx,0);c.scale(-1,1);c.translate(-sx,0);}
   const ok=sprFit(c,name,sx,sy+z*0.38-bob,size*0.72,size);
   c.restore();
   if(!ok){c.fillStyle=color;c.fillRect(sx-z*0.2,sy-z*0.5,z*0.4,z*0.65);}
   // anillo del pueblo a los pies + estandarte del gobernante
-  c.strokeStyle=color;c.lineWidth=Math.max(1.6,z*0.1);
+  c.strokeStyle=color;c.lineWidth=Math.max(2.4,z*0.13);
   c.beginPath();c.ellipse(sx,sy+z*0.42,z*0.46,z*0.18,0,0,7);c.stroke();
   if(a.isRuler){
     const px=sx+z*0.62,top=sy-z*1.9;
@@ -538,7 +563,7 @@ function drawAgent(c,a,sx,sy,z,village,seenBubbles){
 // Estandarte grande del pueblo (visible desde la región)
 function drawBanner(c,v,sx,sy,z,selected){
   const color=v.abandoned?'#8d8271':(v.color||'#8a5a2b');
-  const poleH=clamp(z*4.6,44,150), bw=clamp(z*2.1,26,64), bh=bw*1.25;
+  const poleH=clamp(z*5.2,58,170), bw=clamp(z*2.4,34,72), bh=bw*1.25;
   if(selected){
     c.strokeStyle=color;c.lineWidth=3;c.setLineDash([8,6]);
     c.beginPath();c.ellipse(sx,sy+4,clamp(z*7,50,190),clamp(z*3.4,26,95),0,0,7);c.stroke();
@@ -560,9 +585,9 @@ function drawBanner(c,v,sx,sy,z,selected){
   if(v.symbol){c.font=`${bw*0.58}px serif`;c.textAlign='center';c.textBaseline='middle';
     c.fillText(v.symbol,sx,y0+bh*0.42+wave*0.5);c.textBaseline='alphabetic';}
   // rótulo pergamino en vista de región
-  if(z<15){
+  if(z<24){
     const label=`${v.name} · 👥${popOf(v)}`;
-    c.font='bold 12.5px Georgia,serif';
+    c.font='bold 13.5px Georgia,serif';
     const tw=c.measureText(label).width+16;
     const ly=sy+10;
     c.fillStyle='rgba(247,231,189,0.94)';
@@ -597,7 +622,13 @@ function screenToWorld(px,py){
 }
 function draw(){
   const z=cam.zoom,ox=viewW()/2-cam.x*z,oy=viewH()/2-cam.y*z;
-  ctx.fillStyle='#5d7a3a';ctx.fillRect(0,0,viewW(),viewH());
+  ctx.fillStyle='#6d9a4c';ctx.fillRect(0,0,viewW(),viewH());
+  // textura de pradera más allá del mapa: nada de franjas lisas
+  for(let gy=0;gy<viewH()/46+1;gy++)for(let gx=0;gx<viewW()/46+1;gx++){
+    const bx=gx*46+hash(gx,gy,201)*30,by=gy*46+hash(gy,gx,201)*30;
+    blob(ctx,bx,by,34+hash(gx,gy,202)*30,
+      hash(gx,gy,203)<0.5?'rgba(96,150,70,A)':'rgba(128,178,88,A)',0.45);
+  }
   if(terrainCanvas)ctx.drawImage(terrainCanvas,ox,oy,W*z,H*z);
   if(wearCanvas)ctx.drawImage(wearCanvas,ox,oy,W*z,H*z);
   if(decoCanvas)ctx.drawImage(decoCanvas,ox,oy,W*z,H*z);
@@ -735,7 +766,7 @@ $('btn-zout').onclick=()=>{AudioSys.click();
   if(cam.zoom>minZoom()*1.6)flyTo(cam.x,cam.y,cam.zoom/1.45);
   else fitCameraAnimated();};
 function fitCameraAnimated(){
-  flyTo(W/2,H/2,Math.min(viewW()/W,viewH()/H));
+  const f=regionFrame();flyTo(f.x,f.y,f.zoom);
 }
 addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select'))return;
@@ -746,7 +777,8 @@ addEventListener('keydown',e=>{
 // ---------- Cinta, toasts, distintivos ----------
 function refreshRibbon(){
   const d=dateOf(state);
-  $('rib-date').textContent=`${SEASON_ICON[d.season]||'🌱'} ${d.season} · Año ${d.year} · Día ${d.day}`;
+  $('rib-date').textContent=`${SEASON_ICON[d.season]||'🌱'} ${d.season} · Año ${d.year} · Día ${d.day}`+
+    (speed===0?' · ⏸':speed>1?` · ⏩${speed}×`:'');
   $('rib-pop').textContent=`👥 ${totalPop()}`;
   $('rib-gold').textContent=`🪙 ${totalGold()}`;
 }
@@ -789,6 +821,7 @@ function openVillage(id,fly){
   }
   renderSheet();
   $('sheet-wrap').hidden=false;
+  $('sheet-body').scrollTop=0;
 }
 function closeSheet(){
   sheetVillageId=null;selectedVillageId=null;
@@ -1157,7 +1190,7 @@ $('btn-bell').onclick=()=>{AudioSys.click();openBell();};
 $('btn-coin').onclick=()=>{AudioSys.coin();openCoin();};
 $('btn-settings').onclick=()=>{AudioSys.click();openSettings();};
 $('btn-help').onclick=()=>{AudioSys.click();openHelp();};
-function setSpeed(s){speed=s;}
+function setSpeed(s){speed=s;refreshRibbon();}
 
 // ---------- Elecciones ----------
 function electionCardsHTML(e){
@@ -1231,10 +1264,15 @@ function pollLog(){
 }
 
 // ---------- Guardar / cargar (clave v6; los guardados viejos se ignoran) ----------
-function saveGame(){
-  try{localStorage.setItem(SAVE_KEY,serialize(state));toast('💾 Región guardada');return true;}
-  catch(e){console.warn(e);toast('⚠️ No se ha podido guardar.');return false;}
+function saveGame(silent){
+  try{localStorage.setItem(SAVE_KEY,serialize(state));
+    if(!silent)toast('💾 Región guardada');return true;}
+  catch(e){console.warn(e);if(!silent)toast('⚠️ No se ha podido guardar.');return false;}
 }
+let autosaveTimer=0;
+addEventListener('beforeunload',()=>{if(state)saveGame(true);});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&state)saveGame(true);});
 function loadGame(){
   let raw=null;
   try{raw=localStorage.getItem(SAVE_KEY);}catch(e){}
@@ -1283,6 +1321,8 @@ function frame(now){
   if(uiTimer>0.3){uiTimer=0;refreshRibbon();tickSheet();}
   pollTimer+=dt;
   if(pollTimer>0.6){pollTimer=0;pollElections();pollLog();}
+  autosaveTimer+=dt;
+  if(autosaveTimer>5){autosaveTimer=0;if(state)saveGame(true);}
   sheetTimer+=dt;
   if(sheetTimer>2.2){sheetTimer=0;
     // refresco completo del pergamino sin robar scroll ni interrumpir toques

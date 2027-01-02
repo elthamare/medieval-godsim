@@ -228,3 +228,6 @@ button:active{transform:scale(.96)}
   #sheet{max-height:60dvh}
   .round{width:56px;height:56px}
 }
+
+/* v7: ajustes accesible con el pergamino abierto */
+#corner-bl{z-index:35}

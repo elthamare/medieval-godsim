@@ -198,7 +198,8 @@ function makeRuler(r, character, biasExtra = {}) {
 }
 function villageName(r, taken) {
   for (let i = 0; i < 40; i++) {
-    const n = pick(r, VILLAGE_A) + pick(r, VILLAGE_B);
+    const pa = pick(r, VILLAGE_A), pb = pick(r, VILLAGE_B);
+    const n = pa + (/^(de|del) /.test(pb) || pa === 'Alto' || pa === 'Bajo' ? ' ' : '') + pb;
     if (!taken.has(n)) return n;
   }
   return 'Villa' + Math.floor(r() * 900 + 100);
