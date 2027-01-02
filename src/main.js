@@ -1,11 +1,11 @@
-// Medieval Godsim v8 — región de pueblos autónomos. Control indirecto:
+// Medieval Godsim v9 — región de pueblos autónomos. Control indirecto:
 // encargas obras y políticas; cada pueblo elige dónde y cómo. Sin colocación.
 import {W,H,T,SEASONS,BUILDINGS,VILLAGE_POLICIES,REGION_POLICIES,REPLACEMENT_POLICIES,
   createGame,step,dateOf,population,villagePop,avgMorale,serialize,deserialize,wearLevel,
   queueBuilding,cancelQueue,moveQueue,markDemolish,unlockedBuildings,buildingUnlockInfo,
   choosePolicy,replaceRuler,orderExpedition,renameVillage,setTradePolicy,villageById}
-  from './sim.js?v=8';
-import {ATLAS_META,ATLAS_PNG} from './atlas.js?v=8';
+  from './sim.js?v=9';
+import {ATLAS_META,ATLAS_PNG} from './atlas.js?v=9';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game'), ctx=canvas.getContext('2d');
@@ -54,7 +54,7 @@ function regionFrame(){
   if(!vs.length)return{x:W/2,y:H/2,zoom:Math.min(viewW()/W,viewH()/H)};
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const v of vs){x0=Math.min(x0,v.cx);x1=Math.max(x1,v.cx);y0=Math.min(y0,v.cy);y1=Math.max(y1,v.cy);}
-  const pad=17,bw=(x1-x0)+pad*2,bh=(y1-y0)+pad*2;
+  const pad=11,bw=(x1-x0)+pad*2,bh=(y1-y0)+pad*2;
   const zoom=clamp(Math.min(viewW()/bw,viewH()/bh),minZoom(),26);
   return{x:(x0+x1)/2,y:(y0+y1)/2,zoom};
 }
@@ -308,8 +308,8 @@ const BUILD_SPRITE={house:['house0','house1','house2','house3'],warehouse:['ware
   barn:['barn'],granary:['barn'],bigstore:['warehouse'],hall:['hall'],townhall:['hall'],
   healer:['healer'],botica:['healer'],hunter:['hunter'],inn:['inn'],tavern:['inn'],
   lumber:['lumber'],mill:['mill'],barracks:['barracks'],castle:['castle'],tower:['tower'],
-  tent:['tent'],market:['market'],lonja:['market'],shrine:['shrine'],chapel:['shrine'],
-  gate:['gate'],shed:['shed'],oven:['shed'],forge:['shed'],carpentry:['lumber'],
+  tent:['tent'],market:['market'],lonja:['warehouse'],shrine:['hall'],chapel:['hall'],
+  gate:['gate'],shed:['house2'],oven:['house2'],forge:['house3'],carpentry:['lumber'],
   weaver:['house1'],tannery:['house2'],pottery:['house3'],brewery:['barn'],
   stable:['barn'],plaza:['market']};
 const FIELD_TYPES=new Set(['farm','barley','orchard','field','wheat','crop','vineyard','garden']);
@@ -369,8 +369,8 @@ function drawBuilding(c,b,sx,sy,z,village){
   c.save();
   if(village?.abandoned)c.globalAlpha=0.8;
   // claro de tierra batida: el edificio se lee sobre hierba y bosque
-  c.fillStyle='rgba(216,196,150,0.85)';
-  c.beginPath();c.ellipse(sx+w/2,sy+h-z*0.22,Math.max(w*0.62,20),Math.max(z*0.62,9),0,0,7);c.fill();
+  c.fillStyle='rgba(216,196,150,0.5)';
+  c.beginPath();c.ellipse(sx+w/2,sy+h-z*0.18,w*0.56,Math.max(z*0.5,5),0,0,7);c.fill();
   c.strokeStyle='rgba(120,92,52,0.55)';c.lineWidth=Math.max(1.2,z*0.06);c.stroke();
   c.fillStyle='rgba(0,0,0,0.3)';
   c.beginPath();c.ellipse(sx+w/2,sy+h-z*0.16,w*0.46,z*0.3,0,0,7);c.fill();
@@ -456,9 +456,11 @@ function drawBuilding(c,b,sx,sy,z,village){
     }
     else if(names.length){
       const name=names[variant%names.length];
-      sprFit(c,name,sx+w/2,sy+h-z*0.02,Math.max(w*1.22,36),Math.max(h*1.32,36),village&&!village.abandoned?color:null);
+      sprFit(c,name,sx+w/2,sy+h-z*0.02,Math.max(w*1.38,27),Math.max(h*1.42,27),village&&!village.abandoned?color:null);
+      if(b.type==='chapel'&&b.built){c.font=`${Math.max(13,z*0.95)}px serif`;c.textAlign='center';
+        c.fillText('✝️',sx+w/2,sy-h*0.32);}
       if(b.type==='mill'&&b.built){ // aspas girando de verdad
-        const bs=z*2.6,cx=sx+w/2,cy=sy+h*0.08;
+        const bs=Math.max(z*3.4,34),cx=sx+w/2,cy=sy+h*0.02;
         c.save();c.translate(cx,cy);c.rotate(performance.now()/1400+(b.id||0));
         spr(c,'blades'+(variant%3),-bs/2,-bs/2,bs,bs);c.restore();
       }
@@ -468,12 +470,12 @@ function drawBuilding(c,b,sx,sy,z,village){
         c.fillRect(sx+w*0.24,sy+h*0.52,Math.max(2,z*0.18),Math.max(2,z*0.18));
         c.fillRect(sx+w*0.68,sy+h*0.52,Math.max(2,z*0.18),Math.max(2,z*0.18));}
     }
-    else sprFit(c,'shed',sx+w/2,sy+h-z*0.02,Math.max(w*1.15,34),Math.max(h*1.2,34),color);
+    else sprFit(c,'house1',sx+w/2,sy+h-z*0.02,Math.max(w*1.38,27),Math.max(h*1.42,27),color);
     c.restore();
   };
   if(b.built){
     drawSprite(1);
-    if(z>=5&&village&&!village.abandoned&&!FIELD_TYPES.has(b.type)&&
+    if(z>=11&&village&&!village.abandoned&&!FIELD_TYPES.has(b.type)&&
        (def.w>=3||['hall','castle','tower','market','shrine'].includes(b.type)))
       pennant(c,sx+w*0.5,sy+h*0.14,z,color);
   }else{
@@ -525,7 +527,7 @@ function drawAgent(c,a,sx,sy,z,village,seenBubbles){
     c.font=`${Math.max(11,z*0.62)}px serif`;c.textAlign='center';
     c.fillText(icon,cxp,cyp-z*0.42);
   }
-  const size=Math.max(z*((a.age!=null&&a.age<14)?1.8:2.5),a.isRuler?40:30);
+  const size=Math.max(z*((a.age!=null&&a.age<14)?1.25:1.7),a.isRuler?30:21);
   const role=String(a.role||'');
   const name=role==='bandit'?'bandit':
     (role==='barracks'||role==='militia'||role==='guard'||role==='soldier')?'militia':
@@ -572,38 +574,41 @@ function drawAgent(c,a,sx,sy,z,village,seenBubbles){
 // Estandarte grande del pueblo (visible desde la región)
 function drawBanner(c,v,sx,sy,z,selected){
   const color=v.abandoned?'#8d8271':(v.color||'#8a5a2b');
-  const poleH=clamp(z*5.2,58,170), bw=clamp(z*2.4,34,72), bh=bw*1.25;
+  const poleH=clamp(z*7.5,118,230), bw=clamp(z*2.7,42,78), bh=bw*1.3;
+  const bx=sx+clamp(z*3.4,34,84); // mástil al lado del centro: el paño no tapa las casas
   if(selected){
     c.strokeStyle=color;c.lineWidth=3;c.setLineDash([8,6]);
     c.beginPath();c.ellipse(sx,sy+4,clamp(z*7,50,190),clamp(z*3.4,26,95),0,0,7);c.stroke();
     c.setLineDash([]);
   }
   c.fillStyle='rgba(0,0,0,0.3)';
-  c.beginPath();c.ellipse(sx,sy+3,clamp(z*0.7,6,20),clamp(z*0.26,3,8),0,0,7);c.fill();
+  c.beginPath();c.ellipse(bx,sy+3,clamp(z*0.7,6,20),clamp(z*0.26,3,8),0,0,7);c.fill();
+  c.strokeStyle=color;c.lineWidth=3;
+  c.beginPath();c.ellipse(bx,sy+4,clamp(z*2.6,26,80),clamp(z*1.15,12,36),0,0,7);c.stroke();
   c.strokeStyle='#5d4423';c.lineWidth=clamp(z*0.16,2.5,5);c.lineCap='round';
-  c.beginPath();c.moveTo(sx,sy);c.lineTo(sx,sy-poleH);c.stroke();
-  c.beginPath();c.moveTo(sx-bw*0.62,sy-poleH);c.lineTo(sx+bw*0.62,sy-poleH);c.stroke();
-  c.fillStyle='#d99a16';c.beginPath();c.arc(sx,sy-poleH-4,4,0,7);c.fill();
+  c.beginPath();c.moveTo(bx,sy);c.lineTo(bx,sy-poleH);c.stroke();
+  c.beginPath();c.moveTo(bx-bw*0.62,sy-poleH);c.lineTo(bx+bw*0.62,sy-poleH);c.stroke();
+  c.fillStyle='#d99a16';c.beginPath();c.arc(bx,sy-poleH-4,4,0,7);c.fill();
   const wave=Math.sin(performance.now()/420+(v.cx||0))*2.2;
-  const x0=sx-bw/2,y0=sy-poleH+2;
+  const x0=bx-bw/2,y0=sy-poleH+2;
   c.fillStyle=color;c.beginPath();
   c.moveTo(x0,y0);c.lineTo(x0+bw,y0+wave*0.4);
-  c.lineTo(x0+bw,y0+bh+wave);c.lineTo(sx,y0+bh-bh*0.2+wave*0.6);
+  c.lineTo(x0+bw,y0+bh+wave);c.lineTo(bx,y0+bh-bh*0.2+wave*0.6);
   c.lineTo(x0,y0+bh);c.closePath();c.fill();
   c.strokeStyle='rgba(255,248,232,0.9)';c.lineWidth=2;c.stroke();
   if(v.symbol){c.font=`${bw*0.58}px serif`;c.textAlign='center';c.textBaseline='middle';
-    c.fillText(v.symbol,sx,y0+bh*0.42+wave*0.5);c.textBaseline='alphabetic';}
-  // rótulo pergamino en vista de región
-  if(z<24){
+    c.fillText(v.symbol,bx,y0+bh*0.42+wave*0.5);c.textBaseline='alphabetic';}
+  // rótulo pergamino siempre visible
+  {
     const label=`${v.name} · 👥${popOf(v)}`;
-    c.font='bold 13.5px Georgia,serif';
+    c.font='bold 15px Georgia,serif';
     const tw=c.measureText(label).width+16;
     const ly=sy+10;
     c.fillStyle='rgba(247,231,189,0.94)';
     c.strokeStyle=color;c.lineWidth=2;
-    c.beginPath();c.roundRect(sx-tw/2,ly,tw,21,10);c.fill();c.stroke();
+    c.beginPath();c.roundRect(sx-tw/2,ly,tw,24,11);c.fill();c.stroke();
     c.fillStyle='#4a3419';c.textAlign='center';
-    c.fillText(label,sx,ly+15);
+    c.fillText(label,sx,ly+17);
   }
 }
 
@@ -763,16 +768,16 @@ function pickVillage(w){
   let best=null,bestD=1e9;
   for(const v of state.villages||[]){
     // centro, estandarte (sobre el centro) o cualquier edificio del pueblo
-    const dBanner=Math.hypot(w.x-v.cx,w.y-(v.cy-2.2));
+    const dBanner=Math.min(Math.hypot(w.x-(v.cx+3.4),w.y-(v.cy-4)),Math.hypot(w.x-v.cx,w.y-(v.cy+1.6)));
     const dCenter=Math.hypot(w.x-v.cx,w.y-v.cy);
     let d=Math.min(dCenter,dBanner);
     for(const b of state.buildings||[]){
       if(b.villageId!==v.id)continue;
       const def=BUILDINGS[b.type]||{w:3,h:3};
-      if(w.x>=b.x-0.6&&w.x<=b.x+(def.w||3)+0.6&&w.y>=b.y-1.4&&w.y<=b.y+(def.h||3)+0.6)
+      if(w.x>=b.x-1.3&&w.x<=b.x+(def.w||3)+1.3&&w.y>=b.y-2.2&&w.y<=b.y+(def.h||3)+1.3)
         d=Math.min(d,Math.hypot(w.x-(b.x+(def.w||3)/2),w.y-(b.y+(def.h||3)/2))*0.6);
     }
-    const radius=Math.max(5.5,34/cam.zoom);
+    const radius=Math.max(7.5,58/cam.zoom);
     if(d<radius&&d<bestD){best=v;bestD=d;}
   }
   return best;
