@@ -770,13 +770,13 @@ function findSite(s, v, type, opts = {}) {
     if (v.cx >= x && v.cx < x + d.w && v.cy >= y && v.cy < y + d.h) continue; // centro libre
     const c = footprintInfo(s, type, x, y);
     if (!c || !siteValid(type, c)) continue;
-    let score = -dist * (0.95 + order * 1.15) + c.adjBuilt * 6.5;
+    let score = -dist * (0.95 + order * 1.15) + Math.min(c.adjBuilt, 4) * 3.4 - Math.max(0, c.adjBuilt - 6) * 4; // cerca sí, pegados no: los sprites se tapan
     if (order < 0.35) score += dist * 0.8; // el desordenado construye donde cae
     if (d.terrain === 'fertile') score += c.fertile * 2.2;
     if (d.terrain === 'water-edge') score += Math.min(c.adjWater, 6) * 2.4;
     if (d.terrain === 'forest-edge') score += Math.min(c.adjForest, 8) * 1.45;
     if (d.terrain === 'rock-edge') score += Math.min(c.adjRock, 6) * 2.4;
-    if (type === 'house') score += c.adjBuilt * 3; // las casas se agrupan
+    if (type === 'house') score += Math.min(c.adjBuilt, 3) * 2; // las casas se agrupan sin apilarse
     score += s.rand() * noiseAmp;
     if (score > bestScore) { bestScore = score; best = { x, y }; }
   }
